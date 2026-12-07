@@ -1,0 +1,2780 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full bg-slate-100">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pharma Forecasting & Planning System</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+    rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Inter"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace']
+          },
+          colors: {
+            brand: {
+              50: '#f0f7ff',
+              100: '#e0effe',
+              500: '#0284c7',
+              600: '#0369a1',
+              700: '#075985',
+              900: '#0f172a',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* Ultra-clean custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 3px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+
+    .table-fixed-header th {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+  </style>
+</head>
+
+<body
+  class="h-full flex flex-col font-sans text-slate-900 antialiased overflow-hidden selection:bg-blue-600 selection:text-white">
+
+  <!-- ========================================== -->
+  <!-- 1. LOGIN OVERLAY (Authentication)         -->
+  <!-- ========================================== -->
+  <div id="loginModal"
+    class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 backdrop-blur-sm transition-opacity">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-sm w-full p-7 mx-4 relative">
+      <div class="flex items-center gap-3 mb-6 pb-4 border-b border-slate-100">
+        <div class="w-10 h-10 rounded-xl bg-slate-900 flex items-center justify-center text-white font-bold shadow-md">
+          <svg class="w-5 h-5 text-sky-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z" />
+          </svg>
+        </div>
+        <div>
+          <h2 class="text-base font-extrabold text-slate-900 tracking-tight">Pharma Forecasting System</h2>
+        </div>
+      </div>
+
+      <!-- Credential Form -->
+      <form onsubmit="handleFormLogin(event)" class="space-y-4">
+        <div>
+          <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1.5">Username</label>
+          <input type="text" id="loginUsername" placeholder="Enter username"
+            class="w-full px-3.5 py-2.5 text-xs rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-slate-900 bg-slate-50/50"
+            required>
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1.5">Password</label>
+          <input type="password" id="loginPassword" placeholder="Enter password"
+            class="w-full px-3.5 py-2.5 text-xs rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-slate-900 bg-slate-50/50"
+            required>
+        </div>
+        <button type="submit"
+          class="w-full py-2.5 px-4 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs rounded-lg shadow-sm transition-all flex items-center justify-center gap-2 mt-2">
+          <span>Sign-in</span>
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3" />
+          </svg>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- 2. ENTERPRISE SIDEBAR + WORKSPACE LAYOUT   -->
+  <!-- ========================================== -->
+  <div class="flex-1 flex overflow-hidden">
+
+    <!-- LEFT SIDEBAR NAVIGATION -->
+    <aside class="w-64 bg-slate-900 text-slate-300 flex flex-col flex-shrink-0 border-r border-slate-800 select-none">
+
+      <!-- Workspace Brand Header -->
+      <div class="h-14 px-4 flex items-center border-b border-slate-800">
+        <div class="flex items-center gap-2.5">
+          <div
+            class="w-7 h-7 rounded-lg bg-sky-500 text-slate-950 font-extrabold flex items-center justify-center text-xs shadow-sm">
+            FS
+          </div>
+          <div class="text-xs font-bold text-white tracking-tight">Forecasting System</div>
+        </div>
+      </div>
+
+      <!-- Navigation Links -->
+      <div class="flex-1 overflow-y-auto p-3 space-y-1.5 text-xs">
+
+        <button onclick="switchView('sales_report')" id="navSalesReport"
+          class="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg font-medium transition-all text-slate-400 hover:text-white hover:bg-slate-800/60">
+          <svg class="w-4 h-4 text-violet-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+          </svg>
+          <span>Sales Report</span>
+        </button>
+
+        <button onclick="switchView('kyle')" id="navKyleForecast"
+          class="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg font-medium transition-all text-slate-400 hover:text-white hover:bg-slate-800/60">
+          <svg class="w-4 h-4 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z" />
+          </svg>
+          <span>Sales Forecast</span>
+        </button>
+
+        <button onclick="switchView('khiloni')" id="navKhiloniPlan"
+          class="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg font-medium transition-all text-white bg-slate-800 shadow-xs border border-slate-700/50">
+          <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+          </svg>
+          <span>Production Forecast</span>
+        </button>
+
+      </div>
+
+      <!-- User Profile Card in Sidebar Footer -->
+      <div class="p-3 border-t border-slate-800 bg-slate-950/60">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div id="userAvatar"
+              class="w-8 h-8 rounded-lg bg-emerald-600 text-white font-bold flex items-center justify-center text-xs flex-shrink-0 shadow-xs">
+              KP
+            </div>
+            <div class="min-w-0">
+              <div id="userDisplayName" class="text-xs font-bold text-white truncate">Khiloni Parmar</div>
+              <div id="userRoleName" class="text-[10px] text-slate-400 truncate">Production Planning Lead</div>
+            </div>
+          </div>
+          <button onclick="logout()" title="Sign out"
+            class="text-slate-500 hover:text-rose-400 p-1.5 rounded-lg hover:bg-slate-800 transition-colors">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+    </aside>
+
+    <!-- RIGHT MAIN WORKSPACE -->
+    <main class="flex-1 flex flex-col min-w-0 bg-white overflow-hidden">
+
+      <!-- SUB-HEADER BREADCRUMB & ACTIONS BAR -->
+      <div class="h-14 px-6 border-b border-slate-200 flex items-center justify-between bg-white flex-shrink-0">
+
+        <!-- Page Title -->
+        <div>
+          <h1 id="pageTitle" class="text-sm font-bold text-slate-900 tracking-tight">Production Forecast</h1>
+        </div>
+
+        <!-- Right Action Controls -->
+        <div class="flex items-center gap-2">
+          <button id="guideBtn" onclick="openGuideModal('overview')"
+            class="px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 transition-colors flex items-center gap-1.5 border border-blue-200 shadow-2xs"
+            title="Open System Guide & Forecasting Logic">
+            <svg class="w-3.5 h-3.5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            <span>System Guide & Logic</span>
+          </button>
+          <input type="file" id="salesCsvInput" accept=".csv" class="hidden" onchange="handleSalesCsvImport(event)">
+          <button id="importSalesBtn" onclick="document.getElementById('salesCsvInput').click()"
+            class="hidden px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-white hover:bg-slate-50 text-slate-700 transition-colors flex items-center gap-1.5 border border-slate-300 shadow-2xs"
+            title="Import 586-SI or MTD Sales CSV records">
+            <svg class="w-3.5 h-3.5 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+            </svg>
+            <span>Import CSV</span>
+          </button>
+          <button id="addSalesBtn" onclick="openSalesEntryModal()"
+            class="hidden px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-900 hover:bg-slate-800 text-white transition-all flex items-center gap-1.5 shadow-xs">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+            </svg>
+            <span>Add Sales Entry</span>
+          </button>
+          <button id="syncSalesToForecastBtn" onclick="syncSalesReportToForecast()"
+            class="hidden px-3 py-1.5 text-xs font-semibold rounded-lg bg-violet-600 hover:bg-violet-700 text-white transition-all flex items-center gap-1.5 shadow-xs"
+            title="Push Sales Report monthly actuals into Kyle's Sales Forecast">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            <span>Sync Actuals to Forecast</span>
+          </button>
+          <button id="syncProductionBtn" onclick="syncKyleForecastToProduction()"
+            class="hidden px-3 py-1.5 text-xs font-semibold rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white transition-all flex items-center gap-1.5 shadow-xs">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            <span>Approve & Sync to Production</span>
+          </button>
+          <button id="exportBtn" onclick="handleExportCurrentView()"
+            class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 transition-colors flex items-center gap-1.5 border border-slate-200">
+            <svg class="w-3.5 h-3.5 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            <span>Export CSV</span>
+          </button>
+        </div>
+
+      </div>
+
+      <!-- SEARCH & FILTER TOOLBAR -->
+      <div
+        class="px-6 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 bg-white flex-shrink-0">
+
+        <div class="flex flex-wrap items-center gap-2.5 flex-1 min-w-[280px]">
+          <!-- Filter Search -->
+          <div class="relative flex-1 max-w-sm">
+            <input type="text" id="globalSearchInput" oninput="handleSearchFilter()"
+              placeholder="Search product, PIP code, or part code..."
+              class="w-full pl-8 pr-3 py-1.5 text-xs rounded-lg border border-slate-200 bg-slate-50 focus:outline-none focus:ring-1 focus:ring-slate-900 focus:bg-white transition-all font-medium">
+            <svg class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2.5" fill="none" stroke="currentColor"
+              viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+          </div>
+
+          <!-- Secondary Filters Dropdowns (Populated based on Khiloni vs Kyle) -->
+          <div id="dynamicFilters" class="flex items-center gap-2">
+            <!-- Dynamically injected -->
+          </div>
+        </div>
+
+      </div>
+
+      <!-- MAIN DATA GRID (HIGH DENSITY ENTERPRISE TABLE) -->
+      <div class="flex-1 overflow-auto bg-white">
+        <table class="w-full text-left text-xs border-collapse">
+          <thead id="mainTableHead"
+            class="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200 table-fixed-header text-[11px]">
+            <!-- Dynamically injected per view -->
+          </thead>
+          <tbody id="mainTableBody" class="divide-y divide-slate-100">
+            <!-- Dynamically injected per view -->
+          </tbody>
+        </table>
+      </div>
+
+    </main>
+
+  </div>
+
+  <!-- ======================================================== -->
+  <!-- SLIDE-OVER INSPECTION DRAWER                             -->
+  <!-- ======================================================== -->
+  <div id="drawerBackdrop" onclick="closeDrawer()"
+    class="fixed inset-0 z-50 bg-slate-950/40 backdrop-blur-xs hidden transition-opacity"></div>
+  <div id="productDrawer"
+    class="fixed top-0 right-0 bottom-0 z-50 w-full max-w-md bg-white shadow-drawer border-l border-slate-200 transform translate-x-full transition-transform duration-300 flex flex-col">
+
+    <!-- Drawer Header -->
+    <div class="p-5 border-b border-slate-200 flex items-start justify-between bg-slate-50/70">
+      <div>
+        <div class="flex items-center gap-2 mb-1">
+          <span id="drawerSiteBadge"
+            class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800">In-House</span>
+          <span id="drawerPrioBadge"
+            class="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-100 text-blue-800">Priority 1</span>
+        </div>
+        <h3 id="drawerProdTitle" class="text-sm font-extrabold text-slate-900">Product Name</h3>
+        <p id="drawerProdSub" class="text-[11px] text-slate-400 font-mono mt-0.5">PIP: 121-1689</p>
+      </div>
+      <button onclick="closeDrawer()"
+        class="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 rounded-lg transition-colors">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+
+    <!-- Drawer Content -->
+    <div class="flex-1 overflow-y-auto p-5 space-y-5 text-xs">
+
+      <!-- MOS Visual Track -->
+      <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="font-bold text-slate-800 text-xs">Months of Stock (MOS)</span>
+          <span id="drawerMosVal" class="font-mono font-bold text-emerald-700">4.5 MOS</span>
+        </div>
+        <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden flex">
+          <div class="h-full bg-rose-400 w-1/4 border-r border-white/50" title="Shortage (<3m)"></div>
+          <div class="h-full bg-emerald-500 w-2/4 border-r border-white/50" title="Optimal (3-8m)"></div>
+          <div class="h-full bg-amber-400 w-1/4" title="Overstock (>8m)"></div>
+        </div>
+        <div class="flex justify-between text-[10px] text-slate-400 font-mono">
+          <span>0m</span>
+          <span class="text-rose-600 font-semibold">3m min</span>
+          <span class="text-emerald-700 font-semibold">8m max</span>
+          <span class="text-amber-600 font-semibold">12m+</span>
+        </div>
+      </div>
+
+      <!-- 4 Spec Cards -->
+      <div class="grid grid-cols-2 gap-2.5">
+        <div class="p-3 bg-slate-50 rounded-lg border border-slate-200">
+          <div class="text-[10px] text-slate-400 uppercase font-semibold">Stock on Hand</div>
+          <div id="drawerStockVal" class="text-xs font-bold font-mono text-slate-900 mt-0.5">1,200 units</div>
+        </div>
+        <div class="p-3 bg-slate-50 rounded-lg border border-slate-200">
+          <div class="text-[10px] text-slate-400 uppercase font-semibold">Monthly Demand</div>
+          <div id="drawerDemandVal" class="text-xs font-bold font-mono text-slate-900 mt-0.5">600 units/mo</div>
+        </div>
+        <div class="p-3 bg-slate-50 rounded-lg border border-slate-200">
+          <div class="text-[10px] text-slate-400 uppercase font-semibold">Standard Batch Size</div>
+          <div id="drawerBatchVal" class="text-xs font-bold font-mono text-slate-900 mt-0.5">1,000 units</div>
+        </div>
+        <div class="p-3 bg-slate-50 rounded-lg border border-slate-200">
+          <div class="text-[10px] text-slate-400 uppercase font-semibold">Shelf Life</div>
+          <div id="drawerShelfVal" class="text-xs font-bold font-mono text-slate-900 mt-0.5">24 Months</div>
+        </div>
+      </div>
+
+      <!-- In-House Vessel Outputs -->
+      <div class="p-3.5 bg-slate-50 rounded-xl border border-slate-200 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <span class="font-bold text-slate-900">In-House Vessel Discrete Yields</span>
+          <span id="drawerPackFill" class="text-[10px] text-slate-500 font-mono">Pack: 150ml</span>
+        </div>
+        <div class="grid grid-cols-4 gap-2 text-center">
+          <div class="p-2 bg-white rounded border border-slate-200">
+            <div class="text-[9px] text-slate-400 uppercase font-semibold">50L</div>
+            <div id="drawerV50" class="font-mono font-bold text-slate-900 mt-0.5">333</div>
+          </div>
+          <div class="p-2 bg-white rounded border border-slate-200">
+            <div class="text-[9px] text-slate-400 uppercase font-semibold">100L</div>
+            <div id="drawerV100" class="font-mono font-bold text-slate-900 mt-0.5">666</div>
+          </div>
+          <div class="p-2 bg-white rounded border border-slate-200">
+            <div class="text-[9px] text-slate-400 uppercase font-semibold">300L</div>
+            <div id="drawerV300" class="font-mono font-bold text-slate-900 mt-0.5">2,000</div>
+          </div>
+          <div class="p-2 bg-white rounded border border-slate-200">
+            <div class="text-[9px] text-slate-400 uppercase font-semibold">500L</div>
+            <div id="drawerV500" class="font-mono font-bold text-slate-900 mt-0.5">3,333</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Historical Velocity & Smoothing Analytics (Kyle's Brain) -->
+      <div class="p-3.5 bg-slate-50 rounded-xl border border-slate-200 space-y-3">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <span class="font-bold text-slate-900 text-xs">Velocity Trend & Smoothing Baseline</span>
+            <span id="drawerMethodPill"
+              class="px-2 py-0.5 rounded text-[10px] font-bold font-mono bg-emerald-50 text-emerald-800 border border-emerald-200">6M
+              Moving Avg</span>
+          </div>
+          <span class="text-[10px] text-slate-500 font-mono">586-SI Daily Data</span>
+        </div>
+
+        <!-- SVG Visual Trend Chart Container -->
+        <div id="drawerChartContainer" class="bg-white p-2.5 rounded-lg border border-slate-200 flex justify-center">
+          <!-- Dynamically injected SVG chart -->
+        </div>
+
+        <!-- Kyle's Smoothing Analysis & Notes -->
+        <div class="space-y-1.5 text-[11px]">
+          <div class="flex items-center justify-between">
+            <span class="text-slate-500">Market Dynamics:</span>
+            <span id="drawerRemarkText" class="font-bold text-slate-800">Consistent Volume</span>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="text-slate-500">Standard Deviation Control:</span>
+            <span class="text-emerald-700 font-semibold">Damped Step Transition (Minimal SD)</span>
+          </div>
+          <div id="drawerNotesBox"
+            class="p-2 rounded bg-amber-50/70 border border-amber-200 text-amber-900 text-[10px] hidden">
+            <strong class="font-semibold">Planner Notes:</strong> <span id="drawerNotesText"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Rolling 6-Month Horizon -->
+      <div>
+        <div class="font-bold text-slate-800 mb-1.5 text-xs">Rolling Demand &amp; Monthly Planned Production</div>
+        <table class="w-full text-center text-xs border border-slate-200 rounded-lg overflow-hidden">
+          <thead class="bg-slate-100 text-slate-600 font-semibold text-[10px]">
+            <tr>
+              <th class="py-1.5 px-2 text-left">Metric</th>
+              <th class="py-1.5 px-2">Nov '26</th>
+              <th class="py-1.5 px-2">Dec '26</th>
+              <th class="py-1.5 px-2">Jan '27</th>
+              <th class="py-1.5 px-2">Feb '27</th>
+              <th class="py-1.5 px-2">Mar '27</th>
+            </tr>
+          </thead>
+          <tbody id="drawerForecastRow" class="divide-y divide-slate-100 font-mono">
+            <!-- Dynamically populated -->
+          </tbody>
+        </table>
+      </div>
+
+    </div>
+
+    <!-- Drawer Footer -->
+    <div class="p-3 border-t border-slate-200 bg-slate-50 flex items-center justify-end">
+      <button onclick="closeDrawer()"
+        class="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-semibold">
+        Close
+      </button>
+    </div>
+
+  </div>
+
+  <!-- TOAST NOTIFICATION CONTAINER -->
+  <div id="toastNotification"
+    class="fixed bottom-6 right-6 z-50 transform translate-y-16 opacity-0 transition-all duration-300 pointer-events-none">
+    <div
+      class="flex items-center gap-2.5 px-4 py-3 rounded-xl bg-slate-900 text-white shadow-xl border border-slate-700/60 text-xs font-medium">
+      <div id="toastIcon"
+        class="w-5 h-5 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center flex-shrink-0">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+        </svg>
+      </div>
+      <span id="toastMessage">Commercial forecast synced to production.</span>
+    </div>
+  </div>
+
+  <!-- ======================================================== -->
+  <!-- MODAL: INTERACTIVE SYSTEM GUIDE & METHODOLOGY CENTER     -->
+  <!-- ======================================================== -->
+  <div id="guideModal"
+    class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs hidden">
+    <div
+      class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-3xl w-full p-0 mx-4 max-h-[90vh] flex flex-col overflow-hidden">
+
+      <!-- Modal Header -->
+      <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50 flex-shrink-0">
+        <div class="flex items-center gap-2.5">
+          <div
+            class="w-8 h-8 rounded-lg bg-blue-600 text-white flex items-center justify-center font-bold text-sm shadow-xs">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+            </svg>
+          </div>
+          <div>
+            <h3 class="text-sm font-bold text-slate-900 leading-tight">Forecasting System Guide & Methodology Manual
+            </h3>
+            <p class="text-[11px] text-slate-500">Operational Reference • Commercial Forecasting Logic & Production
+              Batch Rules</p>
+          </div>
+        </div>
+        <button onclick="closeGuideModal()"
+          class="text-slate-400 hover:text-slate-700 p-1.5 rounded-lg hover:bg-slate-200/60 transition-colors">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Tab Navigation Bar -->
+      <div class="px-6 border-b border-slate-200 flex items-center gap-4 bg-white flex-shrink-0 text-xs font-semibold">
+        <button id="tabBtn-overview" onclick="switchGuideTab('overview')"
+          class="py-3 border-b-2 border-blue-600 text-blue-600 transition-colors flex items-center gap-1.5">
+          <span>🚀 Overview & Workflow</span>
+        </button>
+        <button id="tabBtn-forecasting" onclick="switchGuideTab('forecasting')"
+          class="py-3 border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition-colors flex items-center gap-1.5">
+          <span>📈 Sales Forecast Logic (Kyle)</span>
+        </button>
+        <button id="tabBtn-production" onclick="switchGuideTab('production')"
+          class="py-3 border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition-colors flex items-center gap-1.5">
+          <span>🏭 Production Planning (Khiloni)</span>
+        </button>
+        <button id="tabBtn-layman" onclick="switchGuideTab('layman')"
+          class="py-3 border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition-colors flex items-center gap-1.5">
+          <span>💡 Layman's Guide & FAQ</span>
+        </button>
+      </div>
+
+      <!-- Tab Content Area (Scrollable) -->
+      <div class="overflow-y-auto p-6 space-y-4 text-xs text-slate-600 flex-1 bg-white">
+
+        <!-- TAB 1: OVERVIEW & WORKFLOW -->
+        <div id="tabContent-overview" class="space-y-4">
+          <div class="p-3.5 bg-blue-50/70 rounded-xl border border-blue-200 text-blue-950">
+            <h4 class="font-bold text-xs mb-1 text-blue-900 flex items-center gap-1.5">
+              <span>🔗 Unified Commercial & Production Workflow</span>
+            </h4>
+            <p class="leading-relaxed text-[11px]">
+              This system connects <strong>Kyle’s commercial sales forecasting</strong> directly to <strong>Khiloni’s
+                rough-cut factory production schedule</strong>. Instead of exchanging disconnected Excel spreadsheets,
+              demand updates flow automatically into production vessel scheduling with zero email chasing.
+            </p>
+          </div>
+
+          <!-- Process Flow Steps -->
+          <div class="grid grid-cols-1 md:grid-cols-5 gap-2.5">
+            <div class="p-3 rounded-lg border border-violet-200 bg-violet-50/50">
+              <div
+                class="w-5 h-5 rounded-full bg-violet-600 text-white font-bold flex items-center justify-center text-[10px] mb-1.5">
+                1</div>
+              <div class="font-bold text-violet-950 text-[11px] mb-0.5">Sales Report (MTD)</div>
+              <div class="text-[10px] text-violet-800 leading-tight">Manage product & customer actuals from
+                <code>MTD Sales Nov 26.xlsx</code>, add entries, or import CSV.
+              </div>
+            </div>
+            <div class="p-3 rounded-lg border border-slate-200 bg-slate-50">
+              <div
+                class="w-5 h-5 rounded-full bg-slate-900 text-white font-bold flex items-center justify-center text-[10px] mb-1.5">
+                2</div>
+              <div class="font-bold text-slate-900 text-[11px] mb-0.5">Sync to Sales Forecast</div>
+              <div class="text-[10px] text-slate-500 leading-tight">Actual monthly quantities feed directly into 3M and
+                6M moving average models.</div>
+            </div>
+            <div class="p-3 rounded-lg border border-slate-200 bg-slate-50">
+              <div
+                class="w-5 h-5 rounded-full bg-slate-900 text-white font-bold flex items-center justify-center text-[10px] mb-1.5">
+                3</div>
+              <div class="font-bold text-slate-900 text-[11px] mb-0.5">Commercial 10-Min Review</div>
+              <div class="text-[10px] text-slate-500 leading-tight">Kyle reviews smoothed baselines and fine-tunes
+                numbers with <strong>+ / − 50</strong> unit steppers.</div>
+            </div>
+            <div class="p-3 rounded-lg border border-emerald-200 bg-emerald-50/50">
+              <div
+                class="w-5 h-5 rounded-full bg-emerald-600 text-white font-bold flex items-center justify-center text-[10px] mb-1.5">
+                4</div>
+              <div class="font-bold text-emerald-950 text-[11px] mb-0.5">Approve & Sync</div>
+              <div class="text-[10px] text-emerald-800 leading-tight">Clicking the green button writes demand directly
+                into Khiloni’s factory schedule.</div>
+            </div>
+            <div class="p-3 rounded-lg border border-slate-200 bg-slate-50">
+              <div
+                class="w-5 h-5 rounded-full bg-slate-900 text-white font-bold flex items-center justify-center text-[10px] mb-1.5">
+                5</div>
+              <div class="font-bold text-slate-900 text-[11px] mb-0.5">Vessel Batch Schedulers</div>
+              <div class="text-[10px] text-slate-500 leading-tight">Khiloni schedules discrete bulk vessels (50L, 100L,
+                300L, 500L) to maintain target MOS.</div>
+            </div>
+          </div>
+
+          <!-- Quick Navigation Tips -->
+          <div class="p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-1.5">
+            <div class="font-bold text-slate-900 text-xs">How to use this prototype:</div>
+            <ul class="list-disc pl-4 space-y-1 text-[11px] text-slate-600">
+              <li><strong>Switch Views:</strong> Use the left sidebar to toggle between <strong>Sales Report</strong>
+                (actuals management), <strong>Sales Forecast</strong> (Kyle), and <strong>Production Forecast</strong>
+                (Khiloni).</li>
+              <li><strong>Manage Sales Data:</strong> In <strong>Sales Report</strong>, switch between Product Sales,
+                Customer Pivot, and Sales Ledger to add, edit, delete, or import CSV sales records, then click
+                <strong>Sync Actuals to Forecast</strong>.
+              </li>
+              <li><strong>Adjust Quantities:</strong> Use the inline <code>−</code> and <code>+</code> buttons in the
+                tables to adjust numbers in standard step increments.</li>
+              <li><strong>Inspect Analytics:</strong> Click the <strong>Inspect</strong> button on any row to open the
+                slide-over drawer with SVG trend charts and bottle yield tables.</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- TAB 2: SALES FORECASTING LOGIC (KYLE) -->
+        <div id="tabContent-forecasting" class="space-y-4 hidden">
+          <div class="p-3 bg-slate-50 rounded-xl border border-slate-200">
+            <h4 class="font-bold text-xs text-slate-900 mb-1.5">1. Why does the system pick 3 Months vs. 6 Months?</h4>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-[11px]">
+              <div class="p-2.5 rounded-lg bg-emerald-50/70 border border-emerald-200 text-emerald-950">
+                <div class="font-bold text-emerald-900 flex items-center gap-1 mb-1">
+                  <span class="px-1.5 py-0.2 rounded text-[9px] font-bold font-mono bg-emerald-200 text-emerald-900">6M
+                    Avg</span>
+                  <span>Cruise Control (Steady Lines)</span>
+                </div>
+                <p class="leading-relaxed text-[10.5px]">
+                  <strong>When used:</strong> For mature, predictable medicines with steady prescription volume (e.g.
+                  Amlodipine, Citalopram).<br>
+                  <strong>Why:</strong> Averages 6 months of sales to filter out temporary monthly blips (e.g. a
+                  wholesaler bulk-buying for budget clearance). Prevents the factory from overreacting.
+                </p>
+              </div>
+              <div class="p-2.5 rounded-lg bg-amber-50/70 border border-amber-200 text-amber-950">
+                <div class="font-bold text-amber-900 flex items-center gap-1 mb-1">
+                  <span class="px-1.5 py-0.2 rounded text-[9px] font-bold font-mono bg-amber-200 text-amber-900">3M
+                    Avg</span>
+                  <span>Fast Reaction (Jumpy Lines)</span>
+                </div>
+                <p class="leading-relaxed text-[10.5px]">
+                  <strong>When used:</strong> For volatile medicines, new product launches, or lines facing competitor
+                  stockouts / price reviews.<br>
+                  <strong>Why:</strong> Only looks at the last 3 months to catch genuine sales acceleration or drops
+                  quickly, preventing sudden hospital stockouts.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div class="p-3 bg-slate-50 rounded-xl border border-slate-200">
+            <h4 class="font-bold text-xs text-slate-900 mb-1.5">2. Kyle’s Standard Deviation Damping Rule (Smoothing)
+            </h4>
+            <p class="text-[11px] leading-relaxed">
+              If an oral liquid normally sells <strong>3,000 bottles</strong> a month, and suddenly spikes to
+              <strong>4,000 bottles</strong> in October, the system does <strong>not</strong> immediately jump the
+              November forecast to 4,000.<br>
+              Instead, a damping formula smooths the transition, stepping up moderately (e.g. to <strong>3,250 or
+                3,300</strong>). This protects factory vessel scheduling from whiplash.
+            </p>
+          </div>
+
+          <div class="p-3 bg-slate-50 rounded-xl border border-slate-200">
+            <h4 class="font-bold text-xs text-slate-900 mb-1.5">3. Forecast Steppers & Variance Tracking</h4>
+            <p class="text-[11px] leading-relaxed">
+              In Kyle’s table, the <strong>Nov '26 Forecast (Edit)</strong> column features <code>−</code> and
+              <code>+</code> buttons in <strong>50-unit increments</strong>. Any change immediately recalculates the
+              <strong>Variance</strong> against the prior cycle baseline with color-coded alerts (green for additions,
+              red for reductions).
+            </p>
+          </div>
+        </div>
+
+        <!-- TAB 3: PRODUCTION PLANNING LOGIC (KHILONI) -->
+        <div id="tabContent-production" class="space-y-4 hidden">
+          <div class="p-3 bg-slate-50 rounded-xl border border-slate-200">
+            <h4 class="font-bold text-xs text-slate-900 mb-1.5">1. Months of Stock (MOS) Inventory Health</h4>
+            <p class="text-[11px] leading-relaxed mb-2">
+              MOS measures inventory runway in operational months:
+              <code>Current Stock On Hand ÷ Forecasted Monthly Demand</code>.
+            </p>
+            <div class="space-y-1.5 text-[11px]">
+              <div class="flex items-center gap-2 p-1.5 rounded bg-rose-50 border border-rose-200 text-rose-900">
+                <span class="w-3 h-3 rounded-full bg-rose-500 flex-shrink-0"></span>
+                <span><strong>&lt; 3.0 MOS (Critical Shortage):</strong> Triggers mandatory batch production. At risk of
+                  stockouts during QA release.</span>
+              </div>
+              <div
+                class="flex items-center gap-2 p-1.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-900">
+                <span class="w-3 h-3 rounded-full bg-emerald-500 flex-shrink-0"></span>
+                <span><strong>3.0 – 8.0 MOS (Balanced Target Band):</strong> Safe operating runway without tying up
+                  working capital.</span>
+              </div>
+              <div class="flex items-center gap-2 p-1.5 rounded bg-amber-50 border border-amber-200 text-amber-900">
+                <span class="w-3 h-3 rounded-full bg-amber-500 flex-shrink-0"></span>
+                <span><strong>&gt; 8.0 MOS (Overstock & Expiry Risk):</strong> Production paused to protect products
+                  with 12–24 month shelf lives from expiring unsold.</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="p-3 bg-slate-50 rounded-xl border border-slate-200">
+            <h4 class="font-bold text-xs text-slate-900 mb-1.5">2. Discrete Mixing Vessels & Batch Schedulers</h4>
+            <p class="text-[11px] leading-relaxed mb-2">
+              Oral medicines cannot be manufactured in random numbers; they are mixed in fixed stainless steel vessels:
+              <strong>50L, 100L, 300L, and 500L</strong>.
+            </p>
+            <div class="p-2 rounded bg-white border border-slate-200 font-mono text-[10.5px] text-slate-800">
+              Bottle Yield = (Vessel Volume in Litres × 1,000) ÷ Bottle Pack Size in mL
+            </div>
+            <p class="text-[11px] leading-relaxed mt-2 text-slate-500">
+              • Example: A 150mL bottle in a 50L vessel yields <strong>333 units</strong>; in a 300L vessel it yields
+              <strong>2,000 units</strong>.<br>
+              • Single campaign production limit is capped at <strong>12,000 units</strong> to prevent tank overfilling.
+            </p>
+          </div>
+        </div>
+
+        <!-- TAB 4: LAYMAN'S GUIDE & FAQ -->
+        <div id="tabContent-layman" class="space-y-4 hidden">
+          <div class="p-3 bg-slate-50 rounded-xl border border-slate-200">
+            <h4 class="font-bold text-xs text-slate-900 mb-1">🥖 The Bakery & Cooking Pot Analogy</h4>
+            <p class="text-[11px] leading-relaxed">
+              Think of this system like running a bakery:
+              <br><br>
+              <strong>1. The 6-Month vs. 3-Month Choice:</strong> Daily bread sells the same every morning, so you look
+              at your 6-month average (Cruise Control). But for a seasonal pastry trending on social media, you only
+              look at the last 3 weeks so you don't run out (Fast Reaction).
+              <br><br>
+              <strong>2. The Big Cooking Pots:</strong> You can’t bake half a loaf of bread. In our factory, medicine is
+              brewed in big 50L to 500L tanks. Clicking <code>+</code> on the batch scheduler orders 1 full pot or 2
+              full pots.
+            </p>
+          </div>
+
+          <div class="p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
+            <h4 class="font-bold text-xs text-slate-900">Frequently Asked Questions</h4>
+
+            <div>
+              <strong class="text-slate-800 text-[11px]">Q: What happens when I click "Approve & Sync to
+                Production"?</strong>
+              <p class="text-[10.5px] text-slate-600 mt-0.5">
+                Kyle’s edited forecast immediately becomes Khiloni’s <strong>Monthly Demand</strong>. All inventory MOS
+                numbers recalculate in real-time.
+              </p>
+            </div>
+
+            <div>
+              <strong class="text-slate-800 text-[11px]">Q: Why is an item highlighted in RED?</strong>
+              <p class="text-[10.5px] text-slate-600 mt-0.5">
+                It means current inventory will run out in less than 3 months. Click <code>+</code> in the Batch
+                Schedulers column to schedule vessel batches until the projected MOS turns green.
+              </p>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="px-6 py-3 border-t border-slate-200 bg-slate-50 flex items-center justify-between flex-shrink-0">
+        <span class="text-[11px] text-slate-500 font-medium">Click any <span
+            class="text-blue-600 font-semibold font-mono">(?)</span> icon in the column headers to open this guide
+          directly.</span>
+        <button onclick="closeGuideModal()"
+          class="px-4 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-semibold shadow-xs">
+          Close Guide
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ======================================================== -->
+  <!-- MODAL: ADD / EDIT SALES LEDGER ENTRY                     -->
+  <!-- ======================================================== -->
+  <div id="salesEntryModal"
+    class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs hidden">
+    <div
+      class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-lg w-full mx-4 overflow-hidden flex flex-col max-h-[90vh]">
+      <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+        <div>
+          <h3 id="salesEntryModalTitle" class="text-sm font-bold text-slate-900">Add Sales Entry</h3>
+          <p class="text-[11px] text-slate-500">Updates Ledger, Customer Pivot, and Product Monthly Totals</p>
+        </div>
+        <button onclick="closeSalesEntryModal()"
+          class="text-slate-400 hover:text-slate-700 p-1 rounded-lg hover:bg-slate-200/60">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <form onsubmit="saveSalesEntry(event)" class="p-5 space-y-3.5 text-xs overflow-y-auto">
+        <input type="hidden" id="entryEditId" value="">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Invoice Date</label>
+            <input type="date" id="entryDate" required
+              class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-mono text-xs focus:outline-none focus:ring-1 focus:ring-slate-900">
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Site</label>
+            <select id="entrySite"
+              class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs focus:outline-none focus:ring-1 focus:ring-slate-900">
+              <option value="SPE">SPE (Syrimed)</option>
+              <option value="LAX">LAX (Laxmico)</option>
+              <option value="SPE-V">SPE-V</option>
+              <option value="SPL-V">SPL-V</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Customer</label>
+            <input type="text" id="entryCustomer" list="customerDatalist" required
+              placeholder="e.g. Alliance Healthcare"
+              class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs focus:outline-none focus:ring-1 focus:ring-slate-900">
+            <datalist id="customerDatalist"></datalist>
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Channel Category</label>
+            <select id="entryCategory"
+              class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs focus:outline-none focus:ring-1 focus:ring-slate-900">
+              <option value="Retail">Retail</option>
+              <option value="Hospital">Hospital</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Order No.</label>
+            <input type="text" id="entryOrderNo" placeholder="e.g. O678500"
+              class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-mono text-xs focus:outline-none focus:ring-1 focus:ring-slate-900">
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Invoice No.</label>
+            <input type="text" id="entryInvoice" placeholder="e.g. 980208100"
+              class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-mono text-xs focus:outline-none focus:ring-1 focus:ring-slate-900">
+          </div>
+        </div>
+        <div>
+          <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Product (Select or Type Part /
+            Description)</label>
+          <select id="entryProductPreset" onchange="applySalesProductPreset(this.value)"
+            class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-slate-50 text-xs mb-2 focus:outline-none focus:ring-1 focus:ring-slate-900">
+            <option value="">-- Quick-fill from Sales Catalog --</option>
+          </select>
+          <div class="grid grid-cols-3 gap-2">
+            <input type="text" id="entryPartNo" required placeholder="Part No."
+              class="px-2.5 py-1.5 rounded-lg border border-slate-300 font-mono text-[11px] focus:outline-none">
+            <input type="text" id="entryPipCode" placeholder="PIP Code"
+              class="px-2.5 py-1.5 rounded-lg border border-slate-300 font-mono text-[11px] focus:outline-none">
+            <input type="text" id="entryMarket" value="UK" placeholder="Market"
+              class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-[11px] focus:outline-none">
+          </div>
+          <input type="text" id="entryDescription" required placeholder="Product Description"
+            class="w-full mt-2 px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs focus:outline-none">
+        </div>
+        <div class="grid grid-cols-4 gap-2.5 pt-1">
+          <div>
+            <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Qty</label>
+            <input type="number" step="1" min="0" id="entryQty" required oninput="recalcSalesEntryTotals()"
+              class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 font-mono font-bold text-xs focus:outline-none">
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Price (£)</label>
+            <input type="number" step="0.01" min="0" id="entryPrice" required oninput="recalcSalesEntryTotals()"
+              class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 font-mono text-xs focus:outline-none">
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Revenue (£)</label>
+            <input type="number" step="0.01" min="0" id="entryRevenue" required
+              class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 font-mono font-bold text-emerald-700 text-xs focus:outline-none">
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">TCOGS (£)</label>
+            <input type="number" step="0.01" min="0" id="entryTcogs" value="0"
+              class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 font-mono text-xs focus:outline-none">
+          </div>
+        </div>
+        <div class="pt-3 border-t border-slate-200 flex items-center justify-end gap-2">
+          <button type="button" onclick="closeSalesEntryModal()"
+            class="px-3 py-1.5 rounded-lg border border-slate-300 text-slate-700 font-semibold hover:bg-slate-50">Cancel</button>
+          <button type="submit"
+            class="px-4 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-semibold">Save Sales
+            Entry</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ======================================================== -->
+  <!-- MODAL: EDIT PRODUCT MONTHLY SALES FIGURES                -->
+  <!-- ======================================================== -->
+  <div id="productSalesModal"
+    class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs hidden">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full mx-4 overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+        <div>
+          <h3 id="prodSalesModalTitle" class="text-sm font-bold text-slate-900">Manage Product Sales</h3>
+          <p id="prodSalesModalSub" class="text-[11px] text-slate-500 font-mono"></p>
+        </div>
+        <button onclick="closeProductSalesModal()"
+          class="text-slate-400 hover:text-slate-700 p-1 rounded-lg hover:bg-slate-200/60">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <form onsubmit="saveProductMonthlySales(event)" class="p-5 space-y-3 text-xs">
+        <input type="hidden" id="prodSalesEditId" value="">
+        <div class="text-[11px] text-slate-500">Adjust monthly quantities or revenue for the selected SKU-channel.
+          Monthly totals and Customer/Overall KPIs update immediately.</div>
+        <div id="prodSalesMonthsInputs" class="space-y-2.5"></div>
+        <div class="pt-3 border-t border-slate-200 flex items-center justify-end gap-2">
+          <button type="button" onclick="closeProductSalesModal()"
+            class="px-3 py-1.5 rounded-lg border border-slate-300 text-slate-700 font-semibold hover:bg-slate-50">Cancel</button>
+          <button type="submit"
+            class="px-4 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-semibold">Apply
+            Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- LOAD UNIFIED DATASET -->
+  <script src="data.js"></script>
+  <script src="sales_data.js"></script>
+
+  <!-- APPLICATION CONTROLLER JAVASCRIPT -->
+  <script>
+    // State management
+    const SALES_STORAGE_KEY = 'pharma_mtd_sales_report_v1';
+    const PRODUCTION_STORAGE_KEY = 'pharma_production_plan_v1';
+
+    function loadProductionEdits() {
+      try {
+        const raw = localStorage.getItem(PRODUCTION_STORAGE_KEY);
+        return raw ? JSON.parse(raw) : {};
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function computeAutoMonthlyPlan(p, relQty, novPlan) {
+      const bs = p.batchSize > 0 ? p.batchSize : 1000;
+      const minMos = p.shelfLifeMonths <= 12 ? 2.0 : 3.0;
+      const targetMos = p.shelfLifeMonths <= 12 ? 3.5 : 5.0;
+      let running = (p.stockOnHand || 0) + relQty + novPlan - (p.nov2026Forecast || 0);
+
+      const calcMonth = (dem) => {
+        running -= (dem || 0);
+        if (dem > 0 && (running / dem) < minMos) {
+          const batches = Math.max(1, Math.ceil(((dem * targetMos) - running) / bs));
+          const units = batches * bs;
+          running += units;
+          return units;
+        }
+        return 0;
+      };
+
+      return {
+        dec: calcMonth(p.dec2026Forecast || p.nov2026Forecast || 0),
+        jan: calcMonth(p.jan2027Forecast || p.nov2026Forecast || 0),
+        feb: calcMonth(p.feb2027Forecast || p.nov2026Forecast || 0),
+        mar: calcMonth(p.mar2027Forecast || p.nov2026Forecast || 0)
+      };
+    }
+
+    function buildInitialProducts() {
+      if (typeof UNIFIED_PRODUCTS === 'undefined') return [];
+      const savedMap = loadProductionEdits();
+      return JSON.parse(JSON.stringify(UNIFIED_PRODUCTS)).map(p => {
+        const rule = (typeof KYLE_RULES !== 'undefined' && p.pipCode && KYLE_RULES[p.pipCode]) ? KYLE_RULES[p.pipCode] : null;
+        const baseDemand = p.nov2026Forecast || 1000;
+        const defaultRelQty = (p.wipManufactured && p.wipManufactured > 0) ? p.wipManufactured : ((p.qpReleased && p.qpReleased > 0) ? p.qpReleased : 0);
+        const defaultStatus = defaultRelQty > 0 ? 'Quantity under release' : 'Manufacture';
+        const ov = savedMap[p.id] || {};
+
+        const batchSize = ov.batchSize !== undefined ? ov.batchSize : (p.batchSize || 1000);
+        const plannedBatches = ov.plannedBatches !== undefined ? ov.plannedBatches : (p.plannedBatches || 0);
+        const planStatus = ov.planStatus || defaultStatus;
+        const qtyUnderRelease = ov.qtyUnderRelease !== undefined ? ov.qtyUnderRelease : defaultRelQty;
+        const relActive = planStatus === 'Quantity under release' ? qtyUnderRelease : 0;
+        const autoPlan = computeAutoMonthlyPlan({ ...p, batchSize }, relActive, plannedBatches * batchSize);
+
+        return {
+          ...p,
+          batchSize,
+          plannedBatches,
+          planStatus,
+          qtyUnderRelease,
+          monthlyPlan: ov.monthlyPlan ? { ...autoPlan, ...ov.monthlyPlan } : autoPlan,
+          kyleMethod: rule ? rule.method : 6,
+          kyleRemarks: rule ? rule.remarks : 'Consistent Volume',
+          kyleNotes: rule ? rule.notes : '',
+          history6m: (rule && rule.history6m && rule.history6m.length) ? rule.history6m : [
+            Math.round(baseDemand * 0.96),
+            Math.round(baseDemand * 0.98),
+            Math.round(baseDemand * 1.02),
+            Math.round(baseDemand * 0.97),
+            Math.round(baseDemand * 1.01),
+            baseDemand
+          ]
+        };
+      });
+    }
+
+    function createDefaultSalesReportState() {
+      if (typeof MTD_SALES_DATA === 'undefined') {
+        return { months: [], byMonth: {}, byCustomer: {}, byCategory: {}, bySite: {}, products: [], transactions: [], hasCustomEdits: false };
+      }
+      const cloned = JSON.parse(JSON.stringify(MTD_SALES_DATA));
+      cloned.hasCustomEdits = false;
+      return cloned;
+    }
+
+    function loadSalesReportState() {
+      const base = createDefaultSalesReportState();
+      try {
+        const raw = localStorage.getItem(SALES_STORAGE_KEY);
+        if (raw) {
+          const saved = JSON.parse(raw);
+          return {
+            ...base,
+            byMonth: saved.byMonth || base.byMonth,
+            byCustomer: saved.byCustomer || base.byCustomer,
+            products: saved.products || base.products,
+            transactions: saved.transactions || base.transactions,
+            hasCustomEdits: true
+          };
+        }
+      } catch (err) {
+        console.warn('Could not restore saved sales report edits:', err);
+      }
+      return base;
+    }
+
+    const state = {
+      currentUser: null, // 'khiloni', 'kyle'
+      activeFolder: 'khiloni', // 'sales_report', 'khiloni', 'kyle'
+      activeSubView: 'rough_cut', // 'rough_cut', 'stock_alerts', 'sales_forecast', 'unlaunched'
+      salesSubView: 'product_summary', // 'product_summary', 'customer_pivot', 'transactions'
+      salesMetric: 'rev', // 'rev' | 'qty'
+      salesPivotRange: '4m', // '4m' | 'all'
+      hasProductionEdits: Object.keys(loadProductionEdits()).length > 0,
+      salesReport: loadSalesReportState(),
+      products: buildInitialProducts(),
+      unlaunched: typeof FORECAST_DATA !== 'undefined' && FORECAST_DATA.unlaunched ? FORECAST_DATA.unlaunched : [],
+      futurePOs: typeof FORECAST_DATA !== 'undefined' && FORECAST_DATA.futurePOs ? FORECAST_DATA.futurePOs : []
+    };
+
+    // User configurations
+    const USERS = {
+      khiloni: {
+        displayName: 'Khiloni Parmar',
+        role: 'Production Planning Lead',
+        avatarText: 'KP',
+        avatarBg: 'bg-emerald-600',
+        defaultFolder: 'khiloni',
+        defaultSubView: 'rough_cut'
+      },
+      kyle: {
+        displayName: 'Kyle',
+        role: 'Sales & Commercial Lead',
+        avatarText: 'KY',
+        avatarBg: 'bg-blue-600',
+        defaultFolder: 'kyle',
+        defaultSubView: 'sales_forecast'
+      }
+    };
+
+    document.addEventListener('DOMContentLoaded', () => {
+      const savedUser = localStorage.getItem('forecasting_user');
+      if (savedUser && USERS[savedUser]) {
+        applyLogin(savedUser);
+      } else {
+        document.getElementById('loginModal').classList.remove('hidden');
+      }
+    });
+
+    // Quick Login
+    function quickLogin(userKey) {
+      applyLogin(userKey);
+    }
+
+    // Form Login
+    function handleFormLogin(e) {
+      e.preventDefault();
+      const val = document.getElementById('loginUsername').value.trim();
+      const lower = val.toLowerCase();
+      if (lower.includes('kyle')) {
+        applyLogin('kyle', val !== 'kyle' ? val : null);
+      } else {
+        applyLogin('khiloni', (val && val.toLowerCase() !== 'khiloni') ? val : null);
+      }
+    }
+
+    // Apply Login
+    function applyLogin(userKey, customName) {
+      state.currentUser = userKey;
+      localStorage.setItem('forecasting_user', userKey);
+
+      const u = USERS[userKey] || USERS.khiloni;
+      document.getElementById('loginModal').classList.add('hidden');
+      document.getElementById('userDisplayName').innerText = customName || u.displayName;
+      document.getElementById('userRoleName').innerText = u.role;
+      document.getElementById('userAvatar').innerText = customName ? (customName.length > 2 ? customName.substring(0, 2).toUpperCase() : customName.toUpperCase()) : u.avatarText;
+      document.getElementById('userAvatar').className = `w-8 h-8 rounded-lg text-white font-bold flex items-center justify-center text-xs flex-shrink-0 shadow-xs ${u.avatarBg}`;
+
+      switchView(u.defaultFolder);
+    }
+
+    // Logout
+    function logout() {
+      state.currentUser = null;
+      localStorage.removeItem('forecasting_user');
+      document.getElementById('loginUsername').value = '';
+      document.getElementById('loginPassword').value = '';
+      document.getElementById('loginModal').classList.remove('hidden');
+    }
+
+    // Switch View between Sales Report, Sales Forecast (Kyle), and Production Forecast (Khiloni)
+    function switchView(folder) {
+      state.activeFolder = folder || 'khiloni';
+
+      const navSalesReport = document.getElementById('navSalesReport');
+      const navKhiloni = document.getElementById('navKhiloniPlan');
+      const navKyle = document.getElementById('navKyleForecast');
+      const pageTitle = document.getElementById('pageTitle');
+      const syncBtn = document.getElementById('syncProductionBtn');
+      const addSalesBtn = document.getElementById('addSalesBtn');
+      const importSalesBtn = document.getElementById('importSalesBtn');
+      const syncSalesBtn = document.getElementById('syncSalesToForecastBtn');
+      const searchInput = document.getElementById('globalSearchInput');
+
+      const activeNavClass = "w-full flex items-center gap-2.5 px-3 py-2 rounded-lg font-medium transition-all text-white bg-slate-800 shadow-xs border border-slate-700/60";
+      const inactiveNavClass = "w-full flex items-center gap-2.5 px-3 py-2 rounded-lg font-medium transition-all text-slate-400 hover:text-white hover:bg-slate-800/60";
+
+      if (navSalesReport) navSalesReport.className = state.activeFolder === 'sales_report' ? activeNavClass : inactiveNavClass;
+      if (navKyle) navKyle.className = state.activeFolder === 'kyle' ? activeNavClass : inactiveNavClass;
+      if (navKhiloni) navKhiloni.className = state.activeFolder === 'khiloni' ? activeNavClass : inactiveNavClass;
+
+      if (state.activeFolder === 'sales_report') {
+        if (pageTitle) pageTitle.innerText = 'Sales Report';
+        if (syncBtn) syncBtn.classList.add('hidden');
+        if (addSalesBtn) addSalesBtn.classList.remove('hidden');
+        if (importSalesBtn) importSalesBtn.classList.remove('hidden');
+        if (syncSalesBtn) syncSalesBtn.classList.remove('hidden');
+        if (searchInput) searchInput.placeholder = 'Search product, part no, PIP code, customer, or invoice...';
+      } else if (state.activeFolder === 'khiloni') {
+        if (pageTitle) pageTitle.innerText = 'Production Forecast';
+        if (syncBtn) syncBtn.classList.add('hidden');
+        if (addSalesBtn) addSalesBtn.classList.add('hidden');
+        if (importSalesBtn) importSalesBtn.classList.add('hidden');
+        if (syncSalesBtn) syncSalesBtn.classList.add('hidden');
+        if (searchInput) searchInput.placeholder = 'Search product, PIP code, or part code...';
+      } else {
+        if (pageTitle) pageTitle.innerText = 'Sales Forecast';
+        if (syncBtn) syncBtn.classList.remove('hidden');
+        if (addSalesBtn) addSalesBtn.classList.add('hidden');
+        if (importSalesBtn) importSalesBtn.classList.add('hidden');
+        if (syncSalesBtn) syncSalesBtn.classList.add('hidden');
+        if (searchInput) searchInput.placeholder = 'Search product, PIP code, or part code...';
+      }
+
+      renderFiltersToolbar();
+      renderDataTable();
+    }
+
+    // Render Filters Toolbar
+    function renderFiltersToolbar() {
+      const container = document.getElementById('dynamicFilters');
+
+      if (state.activeFolder === 'sales_report') {
+        const subBtnActive = "px-2.5 py-1 text-xs font-semibold rounded-md bg-white text-slate-900 shadow-2xs";
+        const subBtnInactive = "px-2.5 py-1 text-xs font-medium rounded-md text-slate-500 hover:text-slate-900";
+        const customers = Object.keys(state.salesReport.byCustomer || {}).sort();
+        const monthsList = [...(state.salesReport.months || [])].reverse();
+
+        container.innerHTML = `
+          <div class="inline-flex items-center p-0.5 rounded-lg bg-slate-100 border border-slate-200">
+            <button onclick="setSalesSubView('product_summary')" class="${state.salesSubView === 'product_summary' ? subBtnActive : subBtnInactive}">Product Sales</button>
+            <button onclick="setSalesSubView('customer_pivot')" class="${state.salesSubView === 'customer_pivot' ? subBtnActive : subBtnInactive}">Customer Pivot</button>
+            <button onclick="setSalesSubView('transactions')" class="${state.salesSubView === 'transactions' ? subBtnActive : subBtnInactive}">Sales Ledger</button>
+          </div>
+          <select id="srFilterMonth" onchange="renderDataTable()" class="px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 bg-slate-50 font-medium text-slate-700 focus:outline-none ${state.salesSubView === 'customer_pivot' ? 'hidden' : ''}">
+            <option value="2026.11">Nov 2026 (MTD)</option>
+            <option value="4M">Aug–Nov 2026 (4M)</option>
+            <option value="ALL">All 15 Months</option>
+            ${monthsList.filter(m => m !== '2026.11').map(m => `<option value="${m}">${formatSalesMonth(m)}</option>`).join('')}
+          </select>
+          <select id="srFilterSite" onchange="renderDataTable()" class="px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 bg-slate-50 font-medium text-slate-700 focus:outline-none ${state.salesSubView === 'customer_pivot' ? 'hidden' : ''}">
+            <option value="ALL">All Sites</option>
+            <option value="SPE">SPE (Syrimed)</option>
+            <option value="LAX">LAX (Laxmico)</option>
+            <option value="SPE-V">SPE-V</option>
+            <option value="SPL-V">SPL-V</option>
+          </select>
+          <select id="srFilterCategory" onchange="renderDataTable()" class="px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 bg-slate-50 font-medium text-slate-700 focus:outline-none ${state.salesSubView === 'customer_pivot' ? 'hidden' : ''}">
+            <option value="ALL">All Channels</option>
+            <option value="Retail">Retail</option>
+            <option value="Hospital">Hospital</option>
+          </select>
+          <select id="srFilterCustomer" onchange="renderDataTable()" class="px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 bg-slate-50 font-medium text-slate-700 focus:outline-none ${state.salesSubView === 'transactions' ? '' : 'hidden'}">
+            <option value="ALL">All Customers</option>
+            ${customers.map(c => `<option value="${c}">${c}</option>`).join('')}
+          </select>
+          ${state.salesSubView === 'customer_pivot' ? `
+            <div class="inline-flex items-center p-0.5 rounded-lg bg-slate-100 border border-slate-200">
+              <button onclick="setSalesMetric('rev')" class="${state.salesMetric === 'rev' ? subBtnActive : subBtnInactive}">Revenue (£)</button>
+              <button onclick="setSalesMetric('qty')" class="${state.salesMetric === 'qty' ? subBtnActive : subBtnInactive}">Units (Qty)</button>
+            </div>
+            <div class="inline-flex items-center p-0.5 rounded-lg bg-slate-100 border border-slate-200">
+              <button onclick="setSalesPivotRange('4m')" class="${state.salesPivotRange === '4m' ? subBtnActive : subBtnInactive}">Aug–Nov '26</button>
+              <button onclick="setSalesPivotRange('all')" class="${state.salesPivotRange === 'all' ? subBtnActive : subBtnInactive}">Full 15M</button>
+            </div>
+          ` : ''}
+          ${state.salesReport.hasCustomEdits ? `
+            <button onclick="resetSalesReportData()" class="px-2 py-1 text-[10px] font-semibold rounded-md bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100" title="Revert local sales edits back to Excel baseline">
+              Reset Edits
+            </button>
+          ` : ''}
+        `;
+      } else if (state.activeFolder === 'khiloni') {
+        container.innerHTML = `
+          <select id="filterStatus" onchange="renderDataTable()" class="px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 bg-slate-50 font-medium text-slate-700 focus:outline-none">
+            <option value="ALL">All Stock Statuses</option>
+            <option value="SHORTAGE">Shortage (&lt; Min MOS)</option>
+            <option value="OPTIMAL">Balanced Target Band</option>
+            <option value="OVERSTOCK">Overstock (&gt; Max MOS)</option>
+          </select>
+          <select id="filterPlanStatus" onchange="renderDataTable()" class="px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 bg-slate-50 font-medium text-slate-700 focus:outline-none">
+            <option value="ALL">All Plan Statuses</option>
+            <option value="Manufacture">Manufacture</option>
+            <option value="Quantity under release">Quantity under release</option>
+          </select>
+          <select id="filterSite" onchange="renderDataTable()" class="px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 bg-slate-50 font-medium text-slate-700 focus:outline-none">
+            <option value="INHOUSE" selected>In-House Only</option>
+            <option value="ALL">All Mfg Sites</option>
+            <option value="CMO">Contract Manufacturers</option>
+          </select>
+          ${state.hasProductionEdits ? `
+            <button onclick="resetProductionEdits()" class="px-2 py-1 text-[10px] font-semibold rounded-md bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100" title="Revert production edits back to baseline">
+              Reset Edits
+            </button>
+          ` : ''}
+        `;
+      } else {
+        container.innerHTML = `
+          <select id="filterMethod" onchange="renderDataTable()" class="px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 bg-slate-50 font-medium text-slate-700 focus:outline-none">
+            <option value="ALL">All Forecast Methods</option>
+            <option value="6">6M Moving Avg (Consistent)</option>
+            <option value="3">3M Moving Avg (Volatile/Review)</option>
+          </select>
+          <select id="filterPriority" onchange="renderDataTable()" class="px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 bg-slate-50 font-medium text-slate-700 focus:outline-none">
+            <option value="ALL">All Priorities</option>
+            <option value="1">Priority 1 (Core)</option>
+            <option value="2">Priority 2 (Standard)</option>
+            <option value="3">Priority 3</option>
+            <option value="4">Priority 4</option>
+          </select>
+          <select id="filterMarket" onchange="renderDataTable()" class="px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 bg-slate-50 font-medium text-slate-700 focus:outline-none">
+            <option value="ALL">All Markets</option>
+            <option value="UK">United Kingdom</option>
+            <option value="UAE">UAE Export</option>
+          </select>
+          <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/80">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+            <span>586-SI Daily Sales Feed Active (Synced 06:45 AM)</span>
+          </div>
+        `;
+      }
+    }
+
+    function handleSearchFilter() {
+      renderDataTable();
+    }
+
+    // Render Main Data Table
+    function renderDataTable() {
+      const search = (document.getElementById('globalSearchInput').value || '').toLowerCase();
+      const thead = document.getElementById('mainTableHead');
+      const tbody = document.getElementById('mainTableBody');
+
+      if (state.activeFolder === 'sales_report') {
+        renderSalesReportView(search, thead, tbody);
+        return;
+      }
+
+      if (state.activeFolder === 'khiloni') {
+        // KHILONI PRODUCTION TABLE
+        thead.innerHTML = `
+          <tr>
+            <th class="py-2.5 px-4 font-semibold whitespace-nowrap">Product Name</th>
+            <th class="py-2.5 px-3 font-semibold whitespace-nowrap">Part Code</th>
+            <th class="py-2.5 px-3 font-semibold whitespace-nowrap">PIP Code</th>
+            <th class="py-2.5 px-3 font-semibold whitespace-nowrap">Site</th>
+            <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap">Batch Size</th>
+            <th class="py-2.5 px-3 font-semibold text-center whitespace-nowrap">Shelf Life Months</th>
+            <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap">Stock On Hand</th>
+            <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap">Monthly Demand</th>
+            <th class="py-2.5 px-3 font-semibold text-center whitespace-nowrap">
+              <span>Current MOS</span>
+              <button onclick="openGuideModal('production')" class="inline-flex items-center text-slate-400 hover:text-blue-600 ml-1 align-middle" title="Guide: How Months of Stock is calculated">
+                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+              </button>
+            </th>
+            <th class="py-2.5 px-3 font-semibold whitespace-nowrap">Status</th>
+            <th class="py-2.5 px-3 font-semibold text-center whitespace-nowrap">
+              <span>Batch Schedulers</span>
+              <button onclick="openGuideModal('production')" class="inline-flex items-center text-slate-400 hover:text-blue-600 ml-1 align-middle" title="Guide: How vessel batch scheduling works">
+                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+              </button>
+            </th>
+            <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap">Nov '26 Plan</th>
+            <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap">Dec '26 Plan</th>
+            <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap">Jan '27 Plan</th>
+            <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap">Feb '27 Plan</th>
+            <th class="py-2.5 px-3 font-semibold text-center whitespace-nowrap">Projected MOS</th>
+            <th class="py-2.5 px-3 font-semibold text-center whitespace-nowrap">Action</th>
+          </tr>
+        `;
+
+        const filterStatus = document.getElementById('filterStatus') ? document.getElementById('filterStatus').value : 'ALL';
+        const filterPlanStatus = document.getElementById('filterPlanStatus') ? document.getElementById('filterPlanStatus').value : 'ALL';
+        const filterSite = document.getElementById('filterSite') ? document.getElementById('filterSite').value : 'INHOUSE';
+
+        const filtered = state.products.filter(p => {
+          if (filterSite === 'INHOUSE' && !p.isInHouse) return false;
+          if (filterSite === 'CMO' && p.isInHouse) return false;
+          if (filterPlanStatus !== 'ALL' && p.planStatus !== filterPlanStatus) return false;
+
+          const demand = p.nov2026Forecast > 0 ? p.nov2026Forecast : 1;
+          const mos = p.stockOnHand / demand;
+          const minMos = p.shelfLifeMonths <= 12 ? 2.0 : 3.0;
+          const maxMos = p.shelfLifeMonths <= 12 ? 4.0 : 8.0;
+          if (filterStatus === 'SHORTAGE' && mos >= minMos) return false;
+          if (filterStatus === 'OPTIMAL' && (mos < minMos || mos > maxMos)) return false;
+          if (filterStatus === 'OVERSTOCK' && mos <= maxMos) return false;
+
+          if (search) {
+            const m = p.name.toLowerCase().includes(search) ||
+              (p.pipCode && p.pipCode.toLowerCase().includes(search)) ||
+              (p.partCode && p.partCode.toLowerCase().includes(search));
+            if (!m) return false;
+          }
+          return true;
+        });
+
+        const countEl = document.getElementById('tableRowCount');
+        if (countEl) countEl.innerText = filtered.length;
+
+        let html = '';
+        filtered.forEach(p => {
+          const demand = p.nov2026Forecast > 0 ? p.nov2026Forecast : 1;
+          const currentMosNum = p.stockOnHand / demand;
+          const currentMos = currentMosNum.toFixed(1);
+          const minMos = p.shelfLifeMonths <= 12 ? 2.0 : 3.0;
+          const maxMos = p.shelfLifeMonths <= 12 ? 4.0 : 8.0;
+
+          const novPlannedUnits = (p.plannedBatches || 0) * (p.batchSize || 0);
+          const projectedMosNum = (p.stockOnHand + novPlannedUnits) / demand;
+          const projectedMos = projectedMosNum.toFixed(1);
+          const mp = p.monthlyPlan || { dec: 0, jan: 0, feb: 0 };
+
+          let mosBadge = '';
+          if (currentMosNum < minMos) {
+            mosBadge = `<span class="px-2 py-0.5 rounded text-[10px] font-bold font-mono bg-rose-50 text-rose-700 border border-rose-200 whitespace-nowrap">${currentMos} MOS (Low)</span>`;
+          } else if (currentMosNum <= maxMos) {
+            mosBadge = `<span class="px-2 py-0.5 rounded text-[10px] font-bold font-mono bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap">${currentMos} MOS</span>`;
+          } else {
+            mosBadge = `<span class="px-2 py-0.5 rounded text-[10px] font-bold font-mono bg-amber-50 text-amber-700 border border-amber-200 whitespace-nowrap">${currentMos} MOS (High)</span>`;
+          }
+
+          const isRel = p.planStatus === 'Quantity under release';
+          const overCap = p.isInHouse && novPlannedUnits > 12000;
+
+          html += `
+            <tr class="hover:bg-slate-50 transition-colors">
+              <td class="py-2 px-4">
+                <div class="font-bold text-slate-900 leading-tight">${p.name}</div>
+              </td>
+              <td class="py-2 px-3 font-mono text-slate-700 text-xs whitespace-nowrap">${p.partCode || '-'}</td>
+              <td class="py-2 px-3 font-mono text-slate-600 whitespace-nowrap">${p.pipCode || 'N/A'}</td>
+              <td class="py-2 px-3 whitespace-nowrap">
+                <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold ${p.isInHouse ? 'bg-emerald-50 text-emerald-800' : 'bg-slate-100 text-slate-700'}">${p.isInHouse ? 'In-House' : p.cmo}</span>
+              </td>
+              <td class="py-2 px-3 text-right whitespace-nowrap">
+                <input type="number" min="1" step="50" value="${p.batchSize || 0}" onchange="setBatchSizeDirect('${p.id}', this.value)" class="w-16 px-1.5 py-0.5 text-right font-mono font-semibold text-slate-800 text-xs border border-slate-300 rounded bg-white focus:outline-none focus:ring-1 focus:ring-slate-900" title="Edit Batch Size">
+              </td>
+              <td class="py-2 px-3 text-center text-slate-500 font-mono whitespace-nowrap">${p.shelfLifeMonths}m</td>
+              <td class="py-2 px-3 text-right font-mono font-bold text-slate-900 whitespace-nowrap">${p.stockOnHand.toLocaleString()}</td>
+              <td class="py-2 px-3 text-right font-mono text-slate-600 whitespace-nowrap">${p.nov2026Forecast.toLocaleString()}</td>
+              <td class="py-2 px-3 text-center">${mosBadge}</td>
+              <td class="py-2 px-3 whitespace-nowrap">
+                <select onchange="setProductionStatus('${p.id}', this.value)" class="px-2 py-0.5 rounded text-[10px] font-bold border focus:outline-none ${isRel ? 'bg-amber-50 text-amber-800 border-amber-200' : 'bg-blue-50 text-blue-800 border-blue-200'}">
+                  <option value="Manufacture" ${!isRel ? 'selected' : ''}>Manufacture</option>
+                  <option value="Quantity under release" ${isRel ? 'selected' : ''}>Quantity under release</option>
+                </select>
+              </td>
+              <td class="py-2 px-3 text-center whitespace-nowrap">
+                <div class="inline-flex items-center border border-slate-300 rounded bg-white">
+                  <button onclick="adjustBatch('${p.id}', -1)" class="px-2 py-0.5 text-slate-600 hover:bg-slate-100 font-bold border-r border-slate-200">−</button>
+                  <input type="number" min="0" max="20" value="${p.plannedBatches}" onchange="setBatchDirect('${p.id}', this.value)" class="w-8 text-center font-mono font-bold text-slate-800 text-xs focus:outline-none bg-transparent">
+                  <button onclick="adjustBatch('${p.id}', 1)" class="px-2 py-0.5 text-slate-600 hover:bg-slate-100 font-bold border-l border-slate-200">+</button>
+                </div>
+              </td>
+              <td class="py-2 px-3 text-right font-mono font-bold ${overCap ? 'text-amber-700' : 'text-emerald-800'} whitespace-nowrap">
+                <div>${novPlannedUnits.toLocaleString()}</div>
+                ${overCap ? '<div class="text-[9px] font-semibold text-amber-600">! &gt;12k cap</div>' : ''}
+              </td>
+              <td class="py-2 px-3 text-right whitespace-nowrap">
+                <input type="number" min="0" step="50" value="${mp.dec || 0}" onchange="setMonthlyPlanDirect('${p.id}', 'dec', this.value)" class="w-16 px-1.5 py-0.5 text-right font-mono text-xs border border-slate-200 rounded bg-slate-50/70 focus:bg-white focus:border-slate-400 focus:outline-none ${mp.dec > 0 ? 'font-bold text-slate-900' : 'text-slate-400'}">
+              </td>
+              <td class="py-2 px-3 text-right whitespace-nowrap">
+                <input type="number" min="0" step="50" value="${mp.jan || 0}" onchange="setMonthlyPlanDirect('${p.id}', 'jan', this.value)" class="w-16 px-1.5 py-0.5 text-right font-mono text-xs border border-slate-200 rounded bg-slate-50/70 focus:bg-white focus:border-slate-400 focus:outline-none ${mp.jan > 0 ? 'font-bold text-slate-900' : 'text-slate-400'}">
+              </td>
+              <td class="py-2 px-3 text-right whitespace-nowrap">
+                <input type="number" min="0" step="50" value="${mp.feb || 0}" onchange="setMonthlyPlanDirect('${p.id}', 'feb', this.value)" class="w-16 px-1.5 py-0.5 text-right font-mono text-xs border border-slate-200 rounded bg-slate-50/70 focus:bg-white focus:border-slate-400 focus:outline-none ${mp.feb > 0 ? 'font-bold text-slate-900' : 'text-slate-400'}">
+              </td>
+              <td class="py-2 px-3 text-center font-mono text-xs font-bold whitespace-nowrap ${projectedMosNum < minMos ? 'text-rose-600' : (projectedMosNum > maxMos ? 'text-amber-600' : 'text-emerald-700')}">${projectedMos} MOS</td>
+              <td class="py-2 px-3 text-center whitespace-nowrap">
+                <button onclick="openDrawer('${p.id}')" class="text-blue-600 hover:text-blue-800 font-semibold text-[11px]">
+                  Inspect
+                </button>
+              </td>
+            </tr>
+          `;
+        });
+        tbody.innerHTML = html || '<tr><td colspan="17" class="text-center py-8 text-slate-400 font-medium">No matching items found.</td></tr>';
+
+      } else {
+        // KYLE FOLDER
+        if (state.activeSubView === 'unlaunched') {
+          // UNLAUNCHED PIPELINE
+          thead.innerHTML = `
+            <tr>
+              <th class="py-2.5 px-4 font-semibold">PIP Code</th>
+              <th class="py-2.5 px-4 font-semibold">Licensed Product Name</th>
+              <th class="py-2.5 px-3 font-semibold">Pack Size</th>
+              <th class="py-2.5 px-3 font-semibold">Livery</th>
+              <th class="py-2.5 px-4 font-semibold">Marketing Authorization Status</th>
+            </tr>
+          `;
+
+          const filtered = state.unlaunched.filter(u => {
+            if (search) {
+              return u.product.toLowerCase().includes(search) || (u.pipCode && u.pipCode.toLowerCase().includes(search));
+            }
+            return true;
+          });
+
+          const countEl = document.getElementById('tableRowCount');
+          if (countEl) countEl.innerText = filtered.length;
+
+          let html = '';
+          filtered.forEach(u => {
+            html += `
+              <tr class="hover:bg-slate-50">
+                <td class="py-2.5 px-4 font-mono text-slate-500">${u.pipCode}</td>
+                <td class="py-2.5 px-4 font-bold text-slate-900">${u.product}</td>
+                <td class="py-2.5 px-3 text-slate-600">${u.packSize}</td>
+                <td class="py-2.5 px-3 text-slate-500">${u.livery || 'Standard'}</td>
+                <td class="py-2.5 px-4">
+                  <span class="px-2 py-0.5 rounded text-[10px] font-bold ${u.marketingStatus.includes('Not Authorised') ? 'bg-rose-100 text-rose-800' : 'bg-blue-100 text-blue-800'}">${u.marketingStatus}</span>
+                </td>
+              </tr>
+            `;
+          });
+          tbody.innerHTML = html;
+
+        } else {
+          // KYLE SALES FORECAST TABLE
+          thead.innerHTML = `
+            <tr>
+              <th class="py-2.5 px-4 font-semibold">Product Name</th>
+              <th class="py-2.5 px-3 font-semibold">Part Code</th>
+              <th class="py-2.5 px-3 font-semibold">PIP Code</th>
+              <th class="py-2.5 px-3 font-semibold">Market</th>
+              <th class="py-2.5 px-3 font-semibold text-center whitespace-nowrap">
+                <span>Method</span>
+                <button onclick="openGuideModal('forecasting')" class="inline-flex items-center text-slate-400 hover:text-blue-600 ml-1 align-middle" title="Guide: How 3M vs 6M Moving Average is chosen">
+                  <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                </button>
+              </th>
+              <th class="py-2.5 px-3 font-semibold">Velocity Remark</th>
+              <th class="py-2.5 px-3 font-semibold text-center whitespace-nowrap">
+                <span>Nov '26 Forecast (Edit)</span>
+                <button onclick="openGuideModal('forecasting')" class="inline-flex items-center text-slate-400 hover:text-blue-600 ml-1 align-middle" title="Guide: How forecast steppers & smoothing work">
+                  <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                </button>
+              </th>
+              <th class="py-2.5 px-3 font-semibold text-right">Prev Forecast</th>
+              <th class="py-2.5 px-3 font-semibold text-right">Variance</th>
+              <th class="py-2.5 px-3 font-semibold text-right">Dec '26</th>
+              <th class="py-2.5 px-3 font-semibold text-right">Jan '27</th>
+              <th class="py-2.5 px-3 font-semibold text-right">Feb '27</th>
+              <th class="py-2.5 px-3 font-semibold text-center">Action</th>
+            </tr>
+          `;
+
+          const filterPrio = document.getElementById('filterPriority') ? document.getElementById('filterPriority').value : 'ALL';
+          const filterMkt = document.getElementById('filterMarket') ? document.getElementById('filterMarket').value : 'ALL';
+          const filterMethod = document.getElementById('filterMethod') ? document.getElementById('filterMethod').value : 'ALL';
+
+          const filtered = state.products.filter(p => {
+            if (filterPrio !== 'ALL' && p.priority != filterPrio) return false;
+            if (filterMkt !== 'ALL' && p.market !== filterMkt) return false;
+            if (filterMethod !== 'ALL' && p.kyleMethod != filterMethod) return false;
+
+            if (search) {
+              const m = p.name.toLowerCase().includes(search) ||
+                (p.pipCode && p.pipCode.toLowerCase().includes(search)) ||
+                (p.partCode && p.partCode.toLowerCase().includes(search)) ||
+                (p.kyleRemarks && p.kyleRemarks.toLowerCase().includes(search));
+              if (!m) return false;
+            }
+            return true;
+          });
+
+          const countEl = document.getElementById('tableRowCount');
+          if (countEl) countEl.innerText = filtered.length;
+
+          let html = '';
+          filtered.forEach(p => {
+            const methodBadge = p.kyleMethod === 3 ?
+              `<span class="px-2 py-0.5 rounded text-[10px] font-bold font-mono bg-amber-50 text-amber-800 border border-amber-200">3M Avg</span>` :
+              `<span class="px-2 py-0.5 rounded text-[10px] font-bold font-mono bg-emerald-50 text-emerald-800 border border-emerald-200">6M Avg</span>`;
+
+            let remarkColor = 'text-slate-600';
+            if (p.kyleRemarks.includes('Volatile')) remarkColor = 'text-amber-700 font-semibold';
+            else if (p.kyleRemarks.includes('Review') || p.kyleRemarks.includes('Discontinued') || p.kyleRemarks.includes('Loss')) remarkColor = 'text-rose-600 font-semibold';
+            else if (p.kyleRemarks.includes('Consistent')) remarkColor = 'text-slate-700';
+
+            let varTag = `<span class="text-slate-400 font-mono">0</span>`;
+            if (p.varianceUnits > 0) {
+              varTag = `<span class="text-emerald-600 font-mono font-bold">+${p.varianceUnits.toLocaleString()}</span>`;
+            } else if (p.varianceUnits < 0) {
+              varTag = `<span class="text-rose-600 font-mono font-bold">${p.varianceUnits.toLocaleString()}</span>`;
+            }
+
+            html += `
+              <tr class="hover:bg-slate-50 transition-colors">
+                <td class="py-2.5 px-4">
+                  <div class="font-bold text-slate-900 leading-tight">${p.name}</div>
+                </td>
+                <td class="py-2.5 px-3 font-mono text-slate-700 text-xs">${p.partCode || '-'}</td>
+                <td class="py-2.5 px-3 font-mono text-slate-600">${p.pipCode || 'N/A'}</td>
+                <td class="py-2.5 px-3 text-slate-700 font-semibold">${p.market}</td>
+                <td class="py-2.5 px-3 text-center">${methodBadge}</td>
+                <td class="py-2.5 px-3 text-xs ${remarkColor}">${p.kyleRemarks || 'Consistent Volume'}</td>
+                <td class="py-2.5 px-3 text-center">
+                  <div class="inline-flex items-center border border-slate-300 rounded bg-white shadow-2xs">
+                    <button onclick="adjustKyleForecast('${p.id}', -50)" class="px-1.5 py-0.5 text-slate-500 hover:bg-slate-100 hover:text-slate-800 font-bold border-r border-slate-200">−</button>
+                    <input type="number" step="50" min="0" value="${p.nov2026Forecast}" onchange="setKyleForecastDirect('${p.id}', this.value)" class="w-16 text-center font-mono font-bold text-slate-900 text-xs focus:outline-none bg-transparent">
+                    <button onclick="adjustKyleForecast('${p.id}', 50)" class="px-1.5 py-0.5 text-slate-500 hover:bg-slate-100 hover:text-slate-800 font-bold border-l border-slate-200">+</button>
+                  </div>
+                </td>
+                <td class="py-2.5 px-3 text-right font-mono text-slate-400">${p.prevForecastNov.toLocaleString()}</td>
+                <td class="py-2.5 px-3 text-right font-mono">${varTag}</td>
+                <td class="py-2.5 px-3 text-right font-mono text-slate-600">${p.dec2026Forecast.toLocaleString()}</td>
+                <td class="py-2.5 px-3 text-right font-mono text-slate-600">${p.jan2027Forecast.toLocaleString()}</td>
+                <td class="py-2.5 px-3 text-right font-mono text-slate-600">${p.feb2027Forecast.toLocaleString()}</td>
+                <td class="py-2.5 px-3 text-center">
+                  <button onclick="openDrawer('${p.id}')" class="text-blue-600 hover:text-blue-800 font-semibold text-[11px]">
+                    Inspect
+                  </button>
+                </td>
+              </tr>
+            `;
+          });
+          tbody.innerHTML = html;
+        }
+      }
+    }
+
+    function saveProductionEdit(prod) {
+      const savedMap = loadProductionEdits();
+      savedMap[prod.id] = {
+        batchSize: prod.batchSize,
+        plannedBatches: prod.plannedBatches,
+        planStatus: prod.planStatus,
+        qtyUnderRelease: prod.qtyUnderRelease,
+        monthlyPlan: prod.monthlyPlan
+      };
+      state.hasProductionEdits = true;
+      try {
+        localStorage.setItem(PRODUCTION_STORAGE_KEY, JSON.stringify(savedMap));
+      } catch (e) {
+        console.warn('Unable to save production edits:', e);
+      }
+    }
+
+    function resetProductionEdits() {
+      localStorage.removeItem(PRODUCTION_STORAGE_KEY);
+      state.hasProductionEdits = false;
+      state.products = buildInitialProducts();
+      renderFiltersToolbar();
+      renderDataTable();
+      showToastNotification('Production Plan reset to baseline.');
+    }
+
+    function adjustBatch(prodId, delta) {
+      const prod = state.products.find(p => p.id === prodId);
+      if (!prod) return;
+      const next = prod.plannedBatches + delta;
+      if (next >= 0 && next <= 20) {
+        prod.plannedBatches = next;
+        saveProductionEdit(prod);
+        renderFiltersToolbar();
+        renderDataTable();
+      }
+    }
+
+    function setBatchDirect(prodId, val) {
+      const prod = state.products.find(p => p.id === prodId);
+      if (!prod) return;
+      const num = parseInt(val, 10);
+      if (!isNaN(num) && num >= 0 && num <= 20) {
+        prod.plannedBatches = num;
+        saveProductionEdit(prod);
+        renderFiltersToolbar();
+        renderDataTable();
+      }
+    }
+
+    function setBatchSizeDirect(prodId, val) {
+      const prod = state.products.find(p => p.id === prodId);
+      if (!prod) return;
+      const num = parseInt(val, 10);
+      if (!isNaN(num) && num >= 1) {
+        prod.batchSize = num;
+        saveProductionEdit(prod);
+        renderFiltersToolbar();
+        renderDataTable();
+      }
+    }
+
+    function setProductionStatus(prodId, status) {
+      const prod = state.products.find(p => p.id === prodId);
+      if (!prod) return;
+      prod.planStatus = status;
+      if (status === 'Quantity under release' && (!prod.qtyUnderRelease || prod.qtyUnderRelease === 0)) {
+        prod.qtyUnderRelease = prod.batchSize || 1000;
+      }
+      saveProductionEdit(prod);
+      renderFiltersToolbar();
+      renderDataTable();
+    }
+
+    function setQtyUnderRelease(prodId, val) {
+      const prod = state.products.find(p => p.id === prodId);
+      if (!prod) return;
+      const num = parseInt(val, 10);
+      if (!isNaN(num) && num >= 0) {
+        prod.qtyUnderRelease = num;
+        saveProductionEdit(prod);
+        renderFiltersToolbar();
+        renderDataTable();
+      }
+    }
+
+    function setMonthlyPlanDirect(prodId, monthKey, val) {
+      const prod = state.products.find(p => p.id === prodId);
+      if (!prod) return;
+      const num = parseInt(val, 10);
+      if (!isNaN(num) && num >= 0) {
+        if (!prod.monthlyPlan) prod.monthlyPlan = { dec: 0, jan: 0, feb: 0, mar: 0 };
+        prod.monthlyPlan[monthKey] = num;
+        saveProductionEdit(prod);
+        renderFiltersToolbar();
+        renderDataTable();
+      }
+    }
+
+    // Kyle Forecast Steppers & Direct Input
+    function adjustKyleForecast(prodId, delta) {
+      const prod = state.products.find(p => p.id === prodId);
+      if (!prod) return;
+      const next = Math.max(0, prod.nov2026Forecast + delta);
+      prod.nov2026Forecast = next;
+      prod.varianceUnits = prod.nov2026Forecast - prod.prevForecastNov;
+      renderDataTable();
+    }
+
+    function setKyleForecastDirect(prodId, val) {
+      const prod = state.products.find(p => p.id === prodId);
+      if (!prod) return;
+      const num = parseInt(val, 10);
+      if (!isNaN(num) && num >= 0) {
+        prod.nov2026Forecast = num;
+        prod.varianceUnits = prod.nov2026Forecast - prod.prevForecastNov;
+        renderDataTable();
+      }
+    }
+
+    // Sync Kyle's Forecast to Khiloni's Production Demand
+    function syncKyleForecastToProduction() {
+      // Commercial forecast is immediately reflected in Khiloni's Monthly Demand
+      renderDataTable();
+      showToastNotification(`Forecast approved! Synced ${state.products.length} SKUs into Production Planning schedule.`);
+    }
+
+    // Toast Notification Handler
+    function showToastNotification(msg) {
+      const toast = document.getElementById('toastNotification');
+      const msgEl = document.getElementById('toastMessage');
+      if (!toast || !msgEl) return;
+      msgEl.innerText = msg;
+      toast.classList.remove('translate-y-16', 'opacity-0');
+      toast.classList.add('translate-y-0', 'opacity-100');
+      setTimeout(() => {
+        toast.classList.remove('translate-y-0', 'opacity-100');
+        toast.classList.add('translate-y-16', 'opacity-0');
+      }, 3500);
+    }
+
+    // Render SVG Historical Actuals + Forecast Trend Chart
+    function renderTrendChartSvg(p) {
+      const history = (p.history6m && p.history6m.length === 6) ? p.history6m : [800, 820, 850, 810, 840, 850];
+      const forecast = [p.nov2026Forecast, p.dec2026Forecast, p.jan2027Forecast, p.feb2027Forecast];
+      const allVals = [...history, ...forecast];
+      const maxVal = Math.max(...allVals, 100) * 1.25;
+
+      const labels = ["May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov*", "Dec*", "Jan*", "Feb*"];
+      const svgW = 390;
+      const svgH = 130;
+      const padL = 35;
+      const padR = 15;
+      const padT = 20;
+      const padB = 25;
+      const chartW = svgW - padL - padR;
+      const chartH = svgH - padT - padB;
+      const colW = chartW / 10;
+      const barW = Math.max(12, colW - 10);
+
+      // Bars
+      let barsHtml = '';
+      const points = [];
+      for (let i = 0; i < 10; i++) {
+        const val = allVals[i];
+        const h = Math.round((val / maxVal) * chartH);
+        const x = padL + i * colW + (colW - barW) / 2;
+        const y = padT + chartH - h;
+        const isForecast = i >= 6;
+        const fill = isForecast ? '#6366f1' : '#0284c7';
+        const fillOpacity = isForecast ? '0.85' : '0.85';
+        const stroke = isForecast ? '#4338ca' : '#0369a1';
+
+        barsHtml += `<rect x="${x}" y="${y}" width="${barW}" height="${Math.max(2, h)}" rx="2" fill="${fill}" fill-opacity="${fillOpacity}" stroke="${stroke}" stroke-width="1"><title>${labels[i]}: ${val.toLocaleString()} units</title></rect>`;
+
+        const labelColor = isForecast ? '#4f46e5' : '#64748b';
+        const labelWeight = isForecast ? 'bold' : 'normal';
+        barsHtml += `<text x="${x + barW / 2}" y="${padT + chartH + 15}" text-anchor="middle" font-size="9" font-family="monospace" font-weight="${labelWeight}" fill="${labelColor}">${labels[i]}</text>`;
+
+        points.push({ x: x + barW / 2, y: y });
+      }
+
+      // Smoothed baseline moving average line
+      const k = p.kyleMethod === 3 ? 3 : 6;
+      let linePoints = [];
+      for (let i = 0; i < 10; i++) {
+        const startIdx = Math.max(0, i - k + 1);
+        const window = allVals.slice(startIdx, i + 1);
+        const avg = window.reduce((a, b) => a + b, 0) / window.length;
+        const avgY = padT + chartH - Math.round((avg / maxVal) * chartH);
+        linePoints.push(`${points[i].x},${avgY}`);
+      }
+
+      const linePath = linePoints.length ? `M ${linePoints.join(' L ')}` : '';
+
+      return `
+        <svg width="100%" height="130" viewBox="0 0 ${svgW} ${svgH}" class="overflow-visible select-none">
+          <!-- Guide lines -->
+          <line x1="${padL}" y1="${padT}" x2="${padL + chartW}" y2="${padT}" stroke="#f1f5f9" stroke-width="1" />
+          <line x1="${padL}" y1="${padT + chartH / 2}" x2="${padL + chartW}" y2="${padT + chartH / 2}" stroke="#f1f5f9" stroke-width="1" stroke-dasharray="2,2" />
+          <line x1="${padL}" y1="${padT + chartH}" x2="${padL + chartW}" y2="${padT + chartH}" stroke="#e2e8f0" stroke-width="1" />
+
+          <text x="${padL - 4}" y="${padT + 4}" text-anchor="end" font-size="8" font-family="monospace" fill="#94a3b8">${Math.round(maxVal).toLocaleString()}</text>
+          <text x="${padL - 4}" y="${padT + chartH}" text-anchor="end" font-size="8" font-family="monospace" fill="#94a3b8">0</text>
+
+          <!-- Bars & Labels -->
+          ${barsHtml}
+
+          <!-- Trend Line -->
+          <path d="${linePath}" fill="none" stroke="#f59e0b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+          ${points.map((pt, idx) => {
+        const startIdx = Math.max(0, idx - k + 1);
+        const window = allVals.slice(startIdx, idx + 1);
+        const avg = Math.round(window.reduce((a, b) => a + b, 0) / window.length);
+        const avgY = padT + chartH - Math.round((avg / maxVal) * chartH);
+        return `<circle cx="${pt.x}" cy="${avgY}" r="2.5" fill="#f59e0b" stroke="#ffffff" stroke-width="1"><title>${labels[idx]} ${k}M Smoothed: ${avg.toLocaleString()}</title></circle>`;
+      }).join('')}
+
+          <!-- Legend -->
+          <g transform="translate(${padL}, 10)">
+            <rect x="0" y="-8" width="8" height="8" rx="1" fill="#0284c7" />
+            <text x="11" y="-1" font-size="8" fill="#64748b" font-weight="500">Actuals (586-SI)</text>
+
+            <rect x="90" y="-8" width="8" height="8" rx="1" fill="#6366f1" />
+            <text x="101" y="-1" font-size="8" fill="#4338ca" font-weight="600">Forecast</text>
+
+            <line x1="160" y1="-4" x2="175" y2="-4" stroke="#f59e0b" stroke-width="2" />
+            <circle cx="167.5" cy="-4" r="2" fill="#f59e0b" />
+            <text x="180" y="-1" font-size="8" fill="#d97706" font-weight="600">${k}M Moving Avg Baseline</text>
+          </g>
+        </svg>
+      `;
+    }
+
+    // Slide-over Drawer
+    function openDrawer(prodId) {
+      const p = state.products.find(item => item.id === prodId);
+      if (!p) return;
+
+      document.getElementById('drawerProdTitle').innerText = p.name;
+      document.getElementById('drawerProdSub').innerText = `PIP: ${p.pipCode || 'N/A'} • Part: ${p.partCode || 'N/A'} `;
+
+      const siteBadge = document.getElementById('drawerSiteBadge');
+      siteBadge.innerText = p.isInHouse ? 'In-House' : p.cmo;
+      siteBadge.className = p.isInHouse ?
+        'px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800' :
+        'px-2 py-0.5 rounded text-[10px] font-bold bg-blue-100 text-blue-800';
+
+      const prioBadge = document.getElementById('drawerPrioBadge');
+      prioBadge.innerText = `Priority ${p.priority || '2'} `;
+
+      const demand = p.nov2026Forecast > 0 ? p.nov2026Forecast : 1;
+      const mos = (p.stockOnHand / demand).toFixed(1);
+      document.getElementById('drawerMosVal').innerText = `${mos} MOS`;
+      document.getElementById('drawerStockVal').innerText = `${p.stockOnHand.toLocaleString()} units`;
+      document.getElementById('drawerDemandVal').innerText = `${p.nov2026Forecast.toLocaleString()} units / mo`;
+      document.getElementById('drawerBatchVal').innerText = `${p.batchSize.toLocaleString()} units`;
+      document.getElementById('drawerShelfVal').innerText = `${p.shelfLifeMonths} Months`;
+      document.getElementById('drawerPackFill').innerText = `Pack: ${p.packSize || '150ml'} `;
+
+      let packMl = 150;
+      if (p.packSize) {
+        const match = p.packSize.match(/\d+/);
+        if (match) packMl = parseInt(match[0], 10);
+      }
+      document.getElementById('drawerV50').innerText = Math.floor((50 * 1000) / packMl).toLocaleString();
+      document.getElementById('drawerV100').innerText = Math.floor((100 * 1000) / packMl).toLocaleString();
+      document.getElementById('drawerV300').innerText = Math.floor((300 * 1000) / packMl).toLocaleString();
+      document.getElementById('drawerV500').innerText = Math.floor((500 * 1000) / packMl).toLocaleString();
+
+      // SVG Trend Chart
+      const chartContainer = document.getElementById('drawerChartContainer');
+      if (chartContainer) {
+        chartContainer.innerHTML = renderTrendChartSvg(p);
+      }
+
+      // Method pill & remarks
+      const methodPill = document.getElementById('drawerMethodPill');
+      if (methodPill) {
+        methodPill.innerText = `${p.kyleMethod}M Moving Avg`;
+        methodPill.className = p.kyleMethod === 3 ?
+          'px-2 py-0.5 rounded text-[10px] font-bold font-mono bg-amber-50 text-amber-800 border border-amber-200' :
+          'px-2 py-0.5 rounded text-[10px] font-bold font-mono bg-emerald-50 text-emerald-800 border border-emerald-200';
+      }
+
+      const remarkText = document.getElementById('drawerRemarkText');
+      if (remarkText) {
+        remarkText.innerText = p.kyleRemarks || 'Consistent Volume';
+      }
+
+      const notesBox = document.getElementById('drawerNotesBox');
+      const notesText = document.getElementById('drawerNotesText');
+      if (notesBox && notesText) {
+        if (p.kyleNotes && p.kyleNotes.trim()) {
+          notesText.innerText = p.kyleNotes;
+          notesBox.classList.remove('hidden');
+        } else {
+          notesBox.classList.add('hidden');
+        }
+      }
+
+      const mp = p.monthlyPlan || { dec: 0, jan: 0, feb: 0, mar: 0 };
+      const novPlan = (p.plannedBatches || 0) * (p.batchSize || 0);
+
+      document.getElementById('drawerForecastRow').innerHTML = `
+        <tr class="bg-white">
+          <td class="py-1.5 px-2 text-left font-sans font-semibold text-slate-700">Demand</td>
+          <td class="py-1.5 px-2 font-bold text-slate-900">${p.nov2026Forecast.toLocaleString()}</td>
+          <td class="py-1.5 px-2 text-slate-600">${p.dec2026Forecast.toLocaleString()}</td>
+          <td class="py-1.5 px-2 text-slate-600">${p.jan2027Forecast.toLocaleString()}</td>
+          <td class="py-1.5 px-2 text-slate-600">${p.feb2027Forecast.toLocaleString()}</td>
+          <td class="py-1.5 px-2 text-slate-600">${p.mar2027Forecast.toLocaleString()}</td>
+        </tr>
+        <tr class="bg-emerald-50/50">
+          <td class="py-1.5 px-2 text-left font-sans font-semibold text-emerald-800">Planned</td>
+          <td class="py-1.5 px-2 font-bold text-emerald-800">${novPlan.toLocaleString()}</td>
+          <td class="py-1.5 px-2 font-bold text-emerald-700">${(mp.dec || 0).toLocaleString()}</td>
+          <td class="py-1.5 px-2 font-bold text-emerald-700">${(mp.jan || 0).toLocaleString()}</td>
+          <td class="py-1.5 px-2 font-bold text-emerald-700">${(mp.feb || 0).toLocaleString()}</td>
+          <td class="py-1.5 px-2 font-bold text-emerald-700">${(mp.mar || 0).toLocaleString()}</td>
+        </tr>
+      `;
+
+      document.getElementById('drawerBackdrop').classList.remove('hidden');
+      document.getElementById('productDrawer').classList.remove('translate-x-full');
+    }
+
+    function closeDrawer() {
+      document.getElementById('productDrawer').classList.add('translate-x-full');
+      setTimeout(() => {
+        document.getElementById('drawerBackdrop').classList.add('hidden');
+      }, 300);
+    }
+
+    // Guide Modal Controller
+    function openGuideModal(tabId = 'overview') {
+      const modal = document.getElementById('guideModal');
+      if (!modal) return;
+      modal.classList.remove('hidden');
+      switchGuideTab(tabId);
+    }
+
+    function closeGuideModal() {
+      const modal = document.getElementById('guideModal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    function switchGuideTab(tabId) {
+      const tabs = ['overview', 'forecasting', 'production', 'layman'];
+      tabs.forEach(t => {
+        const btn = document.getElementById(`tabBtn-${t}`);
+        const content = document.getElementById(`tabContent-${t}`);
+        if (t === tabId) {
+          if (btn) {
+            btn.className = "py-3 border-b-2 border-blue-600 text-blue-600 transition-colors flex items-center gap-1.5 font-bold";
+          }
+          if (content) {
+            content.classList.remove('hidden');
+          }
+        } else {
+          if (btn) {
+            btn.className = "py-3 border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition-colors flex items-center gap-1.5 font-normal";
+          }
+          if (content) {
+            content.classList.add('hidden');
+          }
+        }
+      });
+    }
+
+    // Backwards compatibility alias
+    function openRulesModal() { openGuideModal('production'); }
+    function closeRulesModal() { closeGuideModal(); }
+
+    // =========================================================================
+    // SALES REPORT MODULE (MTD Sales Nov 26.xlsx Management & Sync)
+    // =========================================================================
+    function formatSalesMonth(m) {
+      if (!m) return '';
+      const parts = m.split('.');
+      if (parts.length !== 2) return m;
+      const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      const mIdx = parseInt(parts[1], 10) - 1;
+      const yr = parts[0].slice(2);
+      return (mIdx >= 0 && mIdx < 12) ? `${monthNames[mIdx]} '${yr}` : m;
+    }
+
+    function fmtGBP(val, decimals = 0) {
+      const n = Number(val || 0);
+      const neg = n < 0 ? '-' : '';
+      return `${neg}£${Math.abs(n).toLocaleString('en-GB', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}`;
+    }
+
+    function saveSalesReportState() {
+      state.salesReport.hasCustomEdits = true;
+      try {
+        localStorage.setItem(SALES_STORAGE_KEY, JSON.stringify({
+          byMonth: state.salesReport.byMonth,
+          byCustomer: state.salesReport.byCustomer,
+          products: state.salesReport.products,
+          transactions: state.salesReport.transactions
+        }));
+      } catch (e) {
+        console.warn('Unable to persist sales report edits:', e);
+      }
+    }
+
+    function resetSalesReportData() {
+      localStorage.removeItem(SALES_STORAGE_KEY);
+      state.salesReport = createDefaultSalesReportState();
+      renderFiltersToolbar();
+      renderDataTable();
+      showToastNotification('Sales Report reset to original MTD Sales Nov 26.xlsx baseline.');
+    }
+
+    function setSalesSubView(subView) {
+      state.salesSubView = subView;
+      renderFiltersToolbar();
+      renderDataTable();
+    }
+
+    function setSalesMetric(metric) {
+      state.salesMetric = metric;
+      renderFiltersToolbar();
+      renderDataTable();
+    }
+
+    function setSalesPivotRange(range) {
+      state.salesPivotRange = range;
+      renderFiltersToolbar();
+      renderDataTable();
+    }
+
+    function drillCustomerToLedger(custName) {
+      state.salesSubView = 'transactions';
+      renderFiltersToolbar();
+      const custSelect = document.getElementById('srFilterCustomer');
+      if (custSelect) custSelect.value = custName;
+      renderDataTable();
+    }
+
+    function getPeriodMonthsList(monthFilter) {
+      const all = state.salesReport.months || [];
+      if (monthFilter === 'ALL') return all;
+      if (monthFilter === '4M') return ['2026.08', '2026.09', '2026.10', '2026.11'];
+      return [monthFilter];
+    }
+
+    function sumProductMonths(prod, monthList) {
+      let q = 0, v = 0, c = 0, m = 0, r = 0;
+      monthList.forEach(mo => {
+        const cell = prod.months && prod.months[mo];
+        if (cell) {
+          q += Number(cell.q || 0);
+          v += Number(cell.v || 0);
+          c += Number(cell.c || 0);
+          m += Number(cell.m || 0);
+          r += Number(cell.r || 0);
+        }
+      });
+      return { q, v, c, m, r };
+    }
+
+    function renderSalesReportSummaryBar(filteredProducts, monthFilter, siteFilter, catFilter) {
+      const bar = document.getElementById('salesReportSummaryBar');
+      if (!bar) return;
+
+      const monthList = getPeriodMonthsList(monthFilter);
+      const isGlobalScope = (siteFilter === 'ALL' && catFilter === 'ALL' && filteredProducts.length === state.salesReport.products.length);
+
+      let totRev = 0, totQty = 0, totTcogs = 0, totMargin = 0;
+      if (isGlobalScope) {
+        monthList.forEach(mo => {
+          const bm = state.salesReport.byMonth[mo];
+          if (bm) {
+            totRev += Number(bm.v || 0);
+            totQty += Number(bm.q || 0);
+            totTcogs += Number(bm.c || 0);
+            totMargin += Number(bm.m || 0);
+          }
+        });
+      } else {
+        filteredProducts.forEach(p => {
+          const s = sumProductMonths(p, monthList);
+          totRev += s.v; totQty += s.q; totTcogs += s.c; totMargin += s.m;
+        });
+      }
+
+      const periodLabel = monthFilter === 'ALL' ? '15M Total' : (monthFilter === '4M' ? 'Aug–Nov 4M' : formatSalesMonth(monthFilter));
+      const calcGrossProfit = totRev - totTcogs;
+      const gpPct = totRev > 0 ? ((calcGrossProfit / totRev) * 100).toFixed(1) : '0.0';
+
+      let momBadge = '';
+      if (monthList.length === 1 && isGlobalScope) {
+        const idx = (state.salesReport.months || []).indexOf(monthList[0]);
+        if (idx > 0) {
+          const prevMo = state.salesReport.months[idx - 1];
+          const prevRev = (state.salesReport.byMonth[prevMo] || {}).v || 0;
+          if (prevRev > 0) {
+            const pct = (((totRev - prevRev) / prevRev) * 100).toFixed(1);
+            const up = totRev >= prevRev;
+            momBadge = `<span class="ml-1.5 px-1.5 py-0.5 rounded text-[10px] font-bold ${up ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}">${up ? '+' : ''}${pct}% vs ${formatSalesMonth(prevMo)}</span>`;
+          }
+        }
+      }
+
+      const custCount = Object.keys(state.salesReport.byCustomer || {}).length;
+      bar.innerHTML = `
+        <div class="bg-white px-3 py-2 rounded-lg border border-slate-200/80">
+          <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Revenue (${periodLabel})</div>
+          <div class="text-sm font-extrabold font-mono text-slate-900 mt-0.5 flex items-center flex-wrap">${fmtGBP(totRev)}${momBadge}</div>
+        </div>
+        <div class="bg-white px-3 py-2 rounded-lg border border-slate-200/80">
+          <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Units Sold (${periodLabel})</div>
+          <div class="text-sm font-extrabold font-mono text-slate-900 mt-0.5">${Math.round(totQty).toLocaleString()} <span class="text-[10px] font-normal text-slate-500">packs</span></div>
+        </div>
+        <div class="bg-white px-3 py-2 rounded-lg border border-slate-200/80">
+          <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Total COGS (TCOGS)</div>
+          <div class="text-sm font-extrabold font-mono text-slate-700 mt-0.5">${fmtGBP(totTcogs)}</div>
+        </div>
+        <div class="bg-white px-3 py-2 rounded-lg border border-slate-200/80">
+          <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Gross Profit (Rev − TCOGS)</div>
+          <div class="text-sm font-extrabold font-mono text-emerald-700 mt-0.5">${fmtGBP(calcGrossProfit)} <span class="text-[10px] font-semibold text-emerald-600">(${gpPct}%)</span></div>
+        </div>
+        <div class="bg-white px-3 py-2 rounded-lg border border-slate-200/80">
+          <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Scope & Coverage</div>
+          <div class="text-xs font-bold text-slate-800 mt-1">${filteredProducts.length} SKU-Channels • ${custCount} Customers</div>
+        </div>
+      `;
+    }
+
+    function renderSalesReportView(search, thead, tbody) {
+      const monthFilter = document.getElementById('srFilterMonth') ? document.getElementById('srFilterMonth').value : '2026.11';
+      const siteFilter = document.getElementById('srFilterSite') ? document.getElementById('srFilterSite').value : 'ALL';
+      const catFilter = document.getElementById('srFilterCategory') ? document.getElementById('srFilterCategory').value : 'ALL';
+      const custFilter = document.getElementById('srFilterCustomer') ? document.getElementById('srFilterCustomer').value : 'ALL';
+
+      const filteredProducts = (state.salesReport.products || []).filter(p => {
+        if (siteFilter !== 'ALL' && p.site !== siteFilter) return false;
+        if (catFilter !== 'ALL' && p.category !== catFilter) return false;
+        if (search) {
+          const hit = (p.description || '').toLowerCase().includes(search) ||
+            (p.partNo || '').toLowerCase().includes(search) ||
+            (p.pipCode || '').toLowerCase().includes(search);
+          if (!hit) return false;
+        }
+        return true;
+      });
+
+      if (state.salesSubView === 'customer_pivot') {
+        renderCustomerPivotTable(search, thead, tbody);
+      } else if (state.salesSubView === 'transactions') {
+        renderSalesLedgerTable(search, monthFilter, siteFilter, catFilter, custFilter, thead, tbody);
+      } else {
+        renderProductSalesTable(filteredProducts, monthFilter, thead, tbody);
+      }
+    }
+
+    function renderProductSalesTable(filteredProducts, monthFilter, thead, tbody) {
+      const recent4 = ['2026.08', '2026.09', '2026.10', '2026.11'];
+      const activeMonthList = getPeriodMonthsList(monthFilter);
+
+      thead.innerHTML = `
+        <tr>
+          <th class="py-2.5 px-4 font-semibold">Product Description</th>
+          <th class="py-2.5 px-3 font-semibold">Part No.</th>
+          <th class="py-2.5 px-3 font-semibold">PIP Code</th>
+          <th class="py-2.5 px-3 font-semibold">Site</th>
+          <th class="py-2.5 px-3 font-semibold">Channel</th>
+          ${recent4.map(m => `<th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap ${monthFilter === m ? 'bg-violet-50/80 text-violet-900' : ''}">${formatSalesMonth(m)}</th>`).join('')}
+          <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap">Selected Qty</th>
+          <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap">Selected Rev (£)</th>
+          <th class="py-2.5 px-3 font-semibold text-center whitespace-nowrap">Manage</th>
+        </tr>
+      `;
+
+      // Sort by selected period revenue descending
+      const sorted = [...filteredProducts].sort((a, b) => {
+        const sa = sumProductMonths(a, activeMonthList).v;
+        const sb = sumProductMonths(b, activeMonthList).v;
+        return sb - sa;
+      });
+
+      let html = '';
+      sorted.forEach(p => {
+        const sel = sumProductMonths(p, activeMonthList);
+        const siteColor = p.site === 'SPE' ? 'bg-blue-50 text-blue-800' : (p.site === 'LAX' ? 'bg-amber-50 text-amber-800' : 'bg-slate-100 text-slate-700');
+        const catColor = p.category === 'Hospital' ? 'bg-purple-50 text-purple-800' : 'bg-emerald-50 text-emerald-800';
+
+        const monthCells = recent4.map(m => {
+          const cell = (p.months && p.months[m]) ? p.months[m] : null;
+          const isFocus = monthFilter === m;
+          if (!cell || (cell.q === 0 && cell.v === 0)) {
+            return `<td class="py-2 px-3 text-right font-mono text-slate-300 ${isFocus ? 'bg-violet-50/40' : ''}">—</td>`;
+          }
+          return `
+            <td class="py-2.5 px-3 text-right font-mono font-bold text-slate-900 text-xs ${isFocus ? 'bg-violet-50/40' : ''}">${fmtGBP(cell.v)}</td>
+          `;
+        }).join('');
+
+        html += `
+          <tr class="hover:bg-slate-50 transition-colors">
+            <td class="py-2 px-4">
+              <div class="font-bold text-slate-900 leading-tight">${p.description}</div>
+              <div class="text-[10px] text-slate-400">${p.market || 'UK'}</div>
+            </td>
+            <td class="py-2 px-3 font-mono text-slate-700 text-[11px]">${p.partNo || '-'}</td>
+            <td class="py-2 px-3 font-mono text-slate-600 text-[11px]">${p.pipCode || '-'}</td>
+            <td class="py-2 px-3"><span class="px-1.5 py-0.5 rounded text-[10px] font-semibold ${siteColor}">${p.site}</span></td>
+            <td class="py-2 px-3"><span class="px-1.5 py-0.5 rounded text-[10px] font-semibold ${catColor}">${p.category || 'Retail'}</span></td>
+            ${monthCells}
+            <td class="py-2 px-3 text-right font-mono font-bold text-slate-900">${Math.round(sel.q).toLocaleString()}</td>
+            <td class="py-2 px-3 text-right font-mono font-extrabold text-emerald-700">${fmtGBP(sel.v, 2)}</td>
+            <td class="py-2 px-3 text-center whitespace-nowrap">
+              <button onclick="openProductSalesModal('${p.id}')" class="text-violet-600 hover:text-violet-800 font-semibold text-[11px] mr-2">Edit</button>
+              <button onclick="openSalesEntryModal(null, '${p.id}')" class="text-blue-600 hover:text-blue-800 font-semibold text-[11px]">+ Log</button>
+            </td>
+          </tr>
+        `;
+      });
+
+      tbody.innerHTML = html || '<tr><td colspan="12" class="text-center py-8 text-slate-400 font-medium">No matching product sales found.</td></tr>';
+    }
+
+    function renderCustomerPivotTable(search, thead, tbody) {
+      const allMonths = state.salesReport.months || [];
+      const pivotMonths = state.salesPivotRange === 'all' ? allMonths : ['2026.08', '2026.09', '2026.10', '2026.11'];
+      const field = state.salesMetric === 'qty' ? 'q' : 'v';
+
+      thead.innerHTML = `
+        <tr>
+          <th class="py-2.5 px-4 font-semibold">Customer (Sheet1 Pivot)</th>
+          ${pivotMonths.map(m => `<th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap">${formatSalesMonth(m)}</th>`).join('')}
+          <th class="py-2.5 px-4 font-semibold text-right bg-slate-100">Grand Total</th>
+          <th class="py-2.5 px-3 font-semibold text-center">Share</th>
+        </tr>
+      `;
+
+      const byCustomer = state.salesReport.byCustomer || {};
+      const custNames = Object.keys(byCustomer).filter(c => !search || c.toLowerCase().includes(search)).sort();
+
+      const colTotals = {};
+      pivotMonths.forEach(m => { colTotals[m] = 0; });
+      let overallGrandTotal = 0;
+
+      const rowsData = custNames.map(c => {
+        let rowTotal = 0;
+        pivotMonths.forEach(m => {
+          const val = Number((byCustomer[c][m] && byCustomer[c][m][field]) || 0);
+          colTotals[m] += val;
+          rowTotal += val;
+        });
+        overallGrandTotal += rowTotal;
+        return { name: c, rowTotal };
+      });
+
+      let html = '';
+      rowsData.forEach(({ name, rowTotal }) => {
+        const share = overallGrandTotal > 0 ? ((rowTotal / overallGrandTotal) * 100).toFixed(1) : '0.0';
+        html += `
+          <tr class="hover:bg-slate-50 transition-colors cursor-pointer" onclick="drillCustomerToLedger('${name.replace(/'/g, "\\'")}')">
+            <td class="py-2.5 px-4 font-bold text-slate-900">${name}</td>
+            ${pivotMonths.map(m => {
+          const val = Number((byCustomer[name][m] && byCustomer[name][m][field]) || 0);
+          if (val === 0) return `<td class="py-2.5 px-3 text-right font-mono text-slate-300">—</td>`;
+          return `<td class="py-2.5 px-3 text-right font-mono text-slate-700">${state.salesMetric === 'qty' ? Math.round(val).toLocaleString() : fmtGBP(val, 2)}</td>`;
+        }).join('')}
+            <td class="py-2.5 px-4 text-right font-mono font-extrabold text-slate-900 bg-slate-50/70">${state.salesMetric === 'qty' ? Math.round(rowTotal).toLocaleString() : fmtGBP(rowTotal, 2)}</td>
+            <td class="py-2.5 px-3 text-center font-mono text-[11px] text-slate-500">${share}%</td>
+          </tr>
+        `;
+      });
+
+      html += `
+        <tr class="bg-slate-900 text-white font-bold">
+          <td class="py-2.5 px-4">Grand Total</td>
+          ${pivotMonths.map(m => `<td class="py-2.5 px-3 text-right font-mono">${state.salesMetric === 'qty' ? Math.round(colTotals[m]).toLocaleString() : fmtGBP(colTotals[m], 2)}</td>`).join('')}
+          <td class="py-2.5 px-4 text-right font-mono text-emerald-300">${state.salesMetric === 'qty' ? Math.round(overallGrandTotal).toLocaleString() : fmtGBP(overallGrandTotal, 2)}</td>
+          <td class="py-2.5 px-3 text-center font-mono">100%</td>
+        </tr>
+      `;
+      tbody.innerHTML = html;
+    }
+
+    function renderSalesLedgerTable(search, monthFilter, siteFilter, catFilter, custFilter, thead, tbody) {
+      thead.innerHTML = `
+        <tr>
+          <th class="py-2.5 px-3 font-semibold whitespace-nowrap">Date</th>
+          <th class="py-2.5 px-3 font-semibold whitespace-nowrap">Order / Invoice</th>
+          <th class="py-2.5 px-3 font-semibold">Customer & Branch</th>
+          <th class="py-2.5 px-3 font-semibold">Site</th>
+          <th class="py-2.5 px-3 font-semibold">Channel</th>
+          <th class="py-2.5 px-3 font-semibold">Part No. / PIP</th>
+          <th class="py-2.5 px-3 font-semibold">Product Description</th>
+          <th class="py-2.5 px-3 font-semibold text-right">Qty</th>
+          <th class="py-2.5 px-3 font-semibold text-right">Price (£)</th>
+          <th class="py-2.5 px-3 font-semibold text-right">Revenue (£)</th>
+          <th class="py-2.5 px-3 font-semibold text-right">Margin (£)</th>
+          <th class="py-2.5 px-3 font-semibold text-center">Actions</th>
+        </tr>
+      `;
+
+      const activeMonths = getPeriodMonthsList(monthFilter);
+      const txns = (state.salesReport.transactions || []).filter(t => {
+        if (monthFilter !== 'ALL' && !activeMonths.includes(t.month)) return false;
+        if (siteFilter !== 'ALL' && t.site !== siteFilter) return false;
+        if (catFilter !== 'ALL' && t.category !== catFilter) return false;
+        if (custFilter !== 'ALL' && t.customer !== custFilter) return false;
+        if (search) {
+          const hit = (t.description || '').toLowerCase().includes(search) ||
+            (t.customer || '').toLowerCase().includes(search) ||
+            (t.branch || '').toLowerCase().includes(search) ||
+            (t.partNo || '').toLowerCase().includes(search) ||
+            (t.pipCode || '').toLowerCase().includes(search) ||
+            (t.orderNo || '').toLowerCase().includes(search) ||
+            (t.invoice || '').toLowerCase().includes(search);
+          if (!hit) return false;
+        }
+        return true;
+      });
+
+      let html = '';
+      txns.forEach(t => {
+        const marginVal = Number(t.margin !== undefined ? t.margin : (t.revenue - t.tcogs));
+        html += `
+          <tr class="hover:bg-slate-50 transition-colors">
+            <td class="py-2 px-3 font-mono text-[11px] text-slate-600 whitespace-nowrap">${t.date || t.month}</td>
+            <td class="py-2 px-3 font-mono text-[11px] text-slate-700 whitespace-nowrap">
+              <div class="font-semibold">${t.orderNo || '-'}</div>
+              <div class="text-[10px] text-slate-400">${t.invoice || ''}</div>
+            </td>
+            <td class="py-2 px-3">
+              <div class="font-bold text-slate-900">${t.customer}</div>
+              <div class="text-[10px] text-slate-400 truncate max-w-[160px]">${t.branch || t.market || ''}</div>
+            </td>
+            <td class="py-2 px-3"><span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-slate-100 text-slate-700">${t.site}</span></td>
+            <td class="py-2 px-3 text-[11px] text-slate-600">${t.category || 'Retail'}</td>
+            <td class="py-2 px-3 font-mono text-[11px]">
+              <div class="text-slate-800">${t.partNo || '-'}</div>
+              <div class="text-[10px] text-slate-400">${t.pipCode || ''}</div>
+            </td>
+            <td class="py-2 px-3 font-medium text-slate-800 max-w-[220px] truncate" title="${t.description}">${t.description}</td>
+            <td class="py-2 px-3 text-right font-mono font-bold text-slate-900">${Number(t.qty).toLocaleString()}</td>
+            <td class="py-2 px-3 text-right font-mono text-slate-600">${fmtGBP(t.price, 2)}</td>
+            <td class="py-2 px-3 text-right font-mono font-bold text-emerald-700">${fmtGBP(t.revenue, 2)}</td>
+            <td class="py-2 px-3 text-right font-mono ${marginVal < 0 ? 'text-rose-600' : 'text-slate-700'}">${fmtGBP(marginVal, 2)}</td>
+            <td class="py-2 px-3 text-center whitespace-nowrap">
+              <button onclick="openSalesEntryModal('${t.id}')" class="text-blue-600 hover:text-blue-800 font-semibold text-[11px] mr-2">Edit</button>
+              <button onclick="deleteSalesEntry('${t.id}')" class="text-rose-600 hover:text-rose-800 font-semibold text-[11px]">Delete</button>
+            </td>
+          </tr>
+        `;
+      });
+
+      tbody.innerHTML = html || '<tr><td colspan="12" class="text-center py-8 text-slate-400 font-medium">No ledger transactions match the current filter. Click "+ Add Sales Entry" to log one.</td></tr>';
+    }
+
+    // Helper: Apply (+1 or -1) delta across byMonth, byCustomer, and products
+    function applySalesDelta(tx, sign) {
+      const m = tx.month || '2026.11';
+      const dq = sign * Number(tx.qty || 0);
+      const dv = sign * Number(tx.revenue || 0);
+      const dc = sign * Number(tx.tcogs || 0);
+      const dm = sign * Number(tx.margin !== undefined ? tx.margin : (tx.revenue - tx.tcogs));
+      const dr = sign * 1;
+
+      if (!state.salesReport.months.includes(m)) {
+        state.salesReport.months.push(m);
+        state.salesReport.months.sort();
+      }
+      if (!state.salesReport.byMonth[m]) state.salesReport.byMonth[m] = { r: 0, q: 0, v: 0, c: 0, m: 0 };
+      const bm = state.salesReport.byMonth[m];
+      bm.r = Math.max(0, bm.r + dr); bm.q = Math.max(0, bm.q + dq); bm.v = Math.max(0, bm.v + dv); bm.c = Math.max(0, bm.c + dc); bm.m += dm;
+
+      const cust = tx.customer || 'Other';
+      if (!state.salesReport.byCustomer[cust]) state.salesReport.byCustomer[cust] = {};
+      if (!state.salesReport.byCustomer[cust][m]) state.salesReport.byCustomer[cust][m] = { r: 0, q: 0, v: 0, c: 0, m: 0 };
+      const bc = state.salesReport.byCustomer[cust][m];
+      bc.r = Math.max(0, bc.r + dr); bc.q = Math.max(0, bc.q + dq); bc.v = Math.max(0, bc.v + dv); bc.c = Math.max(0, bc.c + dc); bc.m += dm;
+
+      let prod = state.salesReport.products.find(p => p.partNo === tx.partNo && p.pipCode === tx.pipCode);
+      if (!prod && sign > 0) {
+        prod = {
+          id: 'SR-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+          pipCode: tx.pipCode || '',
+          partNo: tx.partNo || '',
+          description: tx.description || 'Custom Product',
+          market: tx.market || 'UK',
+          site: tx.site || 'SPE',
+          category: tx.category || 'Retail',
+          totalRev: 0,
+          months: {}
+        };
+        state.salesReport.products.unshift(prod);
+      }
+      if (prod) {
+        if (!prod.months[m]) prod.months[m] = { r: 0, q: 0, v: 0, c: 0, m: 0 };
+        const pm = prod.months[m];
+        pm.r = Math.max(0, pm.r + dr); pm.q = Math.max(0, pm.q + dq); pm.v = Math.max(0, pm.v + dv); pm.c = Math.max(0, pm.c + dc); pm.m += dm;
+        prod.totalRev = Math.max(0, Number(prod.totalRev || 0) + dv);
+      }
+    }
+
+    function openSalesEntryModal(txId = null, prefillProdId = null) {
+      const modal = document.getElementById('salesEntryModal');
+      if (!modal) return;
+
+      // Populate datalist & product preset dropdown
+      const dl = document.getElementById('customerDatalist');
+      if (dl) dl.innerHTML = Object.keys(state.salesReport.byCustomer || {}).sort().map(c => `<option value="${c}">`).join('');
+
+      const preset = document.getElementById('entryProductPreset');
+      if (preset) {
+        preset.innerHTML = '<option value="">-- Quick-fill from Sales Catalog --</option>' +
+          (state.salesReport.products || []).slice(0, 120).map(p => `<option value="${p.id}">${p.description} (${p.partNo} • ${p.site})</option>`).join('');
+      }
+
+      if (txId) {
+        const tx = state.salesReport.transactions.find(t => t.id === txId);
+        if (!tx) return;
+        document.getElementById('salesEntryModalTitle').innerText = 'Edit Sales Entry';
+        document.getElementById('entryEditId').value = tx.id;
+        document.getElementById('entryDate').value = tx.date || '2026-11-30';
+        document.getElementById('entrySite').value = tx.site || 'SPE';
+        document.getElementById('entryCustomer').value = tx.customer || '';
+        document.getElementById('entryCategory').value = tx.category || 'Retail';
+        document.getElementById('entryOrderNo').value = tx.orderNo || '';
+        document.getElementById('entryInvoice').value = tx.invoice || '';
+        document.getElementById('entryPartNo').value = tx.partNo || '';
+        document.getElementById('entryPipCode').value = tx.pipCode || '';
+        document.getElementById('entryMarket').value = tx.market || 'UK';
+        document.getElementById('entryDescription').value = tx.description || '';
+        document.getElementById('entryQty').value = tx.qty || 0;
+        document.getElementById('entryPrice').value = tx.price || 0;
+        document.getElementById('entryRevenue').value = tx.revenue || 0;
+        document.getElementById('entryTcogs').value = tx.tcogs || 0;
+      } else {
+        document.getElementById('salesEntryModalTitle').innerText = 'Add Sales Entry';
+        document.getElementById('entryEditId').value = '';
+        document.getElementById('entryDate').value = '2026-11-30';
+        document.getElementById('entrySite').value = 'SPE';
+        document.getElementById('entryCustomer').value = '';
+        document.getElementById('entryCategory').value = 'Retail';
+        document.getElementById('entryOrderNo').value = 'O' + Math.floor(680000 + Math.random() * 9999);
+        document.getElementById('entryInvoice').value = '9802' + Math.floor(10000 + Math.random() * 89999);
+        document.getElementById('entryPartNo').value = '';
+        document.getElementById('entryPipCode').value = '';
+        document.getElementById('entryMarket').value = 'UK';
+        document.getElementById('entryDescription').value = '';
+        document.getElementById('entryQty').value = 10;
+        document.getElementById('entryPrice').value = 25.00;
+        document.getElementById('entryRevenue').value = 250.00;
+        document.getElementById('entryTcogs').value = 50.00;
+        if (prefillProdId) {
+          if (preset) preset.value = prefillProdId;
+          applySalesProductPreset(prefillProdId);
+        }
+      }
+
+      modal.classList.remove('hidden');
+    }
+
+    function applySalesProductPreset(prodId) {
+      if (!prodId) return;
+      const p = state.salesReport.products.find(x => x.id === prodId);
+      if (!p) return;
+      document.getElementById('entryPartNo').value = p.partNo || '';
+      document.getElementById('entryPipCode').value = p.pipCode || '';
+      document.getElementById('entryDescription').value = p.description || '';
+      document.getElementById('entryMarket').value = p.market || 'UK';
+      document.getElementById('entrySite').value = p.site || 'SPE';
+      document.getElementById('entryCategory').value = p.category || 'Retail';
+      const nov = (p.months && p.months['2026.11']) || (p.months && p.months['2026.10']);
+      if (nov && nov.q > 0) {
+        const avgPrice = (nov.v / nov.q).toFixed(2);
+        const avgCost = (nov.c / nov.q).toFixed(2);
+        document.getElementById('entryPrice').value = avgPrice;
+        const q = parseFloat(document.getElementById('entryQty').value || 10);
+        document.getElementById('entryRevenue').value = (q * parseFloat(avgPrice)).toFixed(2);
+        document.getElementById('entryTcogs').value = (q * parseFloat(avgCost)).toFixed(2);
+      }
+    }
+
+    function recalcSalesEntryTotals() {
+      const q = parseFloat(document.getElementById('entryQty').value || 0);
+      const pr = parseFloat(document.getElementById('entryPrice').value || 0);
+      document.getElementById('entryRevenue').value = (q * pr).toFixed(2);
+    }
+
+    function closeSalesEntryModal() {
+      const modal = document.getElementById('salesEntryModal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    function saveSalesEntry(e) {
+      e.preventDefault();
+      const editId = document.getElementById('entryEditId').value;
+      const dateVal = document.getElementById('entryDate').value || '2026-11-30';
+      const monthStr = dateVal.slice(0, 7).replace('-', '.');
+      const qty = parseFloat(document.getElementById('entryQty').value || 0);
+      const price = parseFloat(document.getElementById('entryPrice').value || 0);
+      const revenue = parseFloat(document.getElementById('entryRevenue').value || 0);
+      const tcogs = parseFloat(document.getElementById('entryTcogs').value || 0);
+
+      const newTx = {
+        id: editId || ('TX-' + Date.now()),
+        month: monthStr,
+        site: document.getElementById('entrySite').value,
+        date: dateVal,
+        orderNo: document.getElementById('entryOrderNo').value.trim(),
+        invoice: document.getElementById('entryInvoice').value.trim(),
+        customer: document.getElementById('entryCustomer').value.trim(),
+        branch: document.getElementById('entryCustomer').value.trim(),
+        market: document.getElementById('entryMarket').value.trim() || 'UK',
+        category: document.getElementById('entryCategory').value,
+        partNo: document.getElementById('entryPartNo').value.trim(),
+        pipCode: document.getElementById('entryPipCode').value.trim(),
+        description: document.getElementById('entryDescription').value.trim(),
+        qty,
+        price,
+        currency: 'GBP',
+        revenue,
+        tcogs,
+        margin: Number((revenue - tcogs).toFixed(2))
+      };
+
+      if (editId) {
+        const idx = state.salesReport.transactions.findIndex(t => t.id === editId);
+        if (idx !== -1) {
+          applySalesDelta(state.salesReport.transactions[idx], -1);
+          state.salesReport.transactions[idx] = newTx;
+        }
+      } else {
+        state.salesReport.transactions.unshift(newTx);
+      }
+      applySalesDelta(newTx, 1);
+
+      saveSalesReportState();
+      closeSalesEntryModal();
+      renderFiltersToolbar();
+      renderDataTable();
+      showToastNotification(editId ? 'Sales entry updated and totals recalculated.' : 'New sales entry added to ledger & summary totals.');
+    }
+
+    function deleteSalesEntry(txId) {
+      const idx = state.salesReport.transactions.findIndex(t => t.id === txId);
+      if (idx === -1) return;
+      const removed = state.salesReport.transactions[idx];
+      applySalesDelta(removed, -1);
+      state.salesReport.transactions.splice(idx, 1);
+      saveSalesReportState();
+      renderFiltersToolbar();
+      renderDataTable();
+      showToastNotification(`Deleted invoice ${removed.invoice || removed.orderNo} and updated totals.`);
+    }
+
+    function openProductSalesModal(prodId) {
+      const p = state.salesReport.products.find(x => x.id === prodId);
+      if (!p) return;
+      document.getElementById('prodSalesEditId').value = p.id;
+      document.getElementById('prodSalesModalTitle').innerText = p.description;
+      document.getElementById('prodSalesModalSub').innerText = `${p.partNo} • PIP: ${p.pipCode} • ${p.site} (${p.category})`;
+
+      const recent4 = ['2026.08', '2026.09', '2026.10', '2026.11'];
+      const container = document.getElementById('prodSalesMonthsInputs');
+      container.innerHTML = recent4.map(m => {
+        const cell = (p.months && p.months[m]) || { q: 0, v: 0 };
+        return `
+          <div class="grid grid-cols-3 gap-2 items-center p-2 rounded-lg bg-slate-50 border border-slate-200">
+            <div class="font-bold text-slate-700">${formatSalesMonth(m)}</div>
+            <div>
+              <label class="block text-[9px] text-slate-400 uppercase">Qty</label>
+              <input type="number" step="1" min="0" data-month="${m}" data-field="q" value="${Math.round(cell.q || 0)}" class="w-full px-2 py-1 rounded border border-slate-300 font-mono text-xs bg-white">
+            </div>
+            <div>
+              <label class="block text-[9px] text-slate-400 uppercase">Revenue (£)</label>
+              <input type="number" step="0.01" min="0" data-month="${m}" data-field="v" value="${Number(cell.v || 0).toFixed(2)}" class="w-full px-2 py-1 rounded border border-slate-300 font-mono text-xs bg-white">
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('productSalesModal').classList.remove('hidden');
+    }
+
+    function closeProductSalesModal() {
+      const modal = document.getElementById('productSalesModal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    function saveProductMonthlySales(e) {
+      e.preventDefault();
+      const prodId = document.getElementById('prodSalesEditId').value;
+      const p = state.salesReport.products.find(x => x.id === prodId);
+      if (!p) return;
+
+      const inputs = document.querySelectorAll('#prodSalesMonthsInputs input');
+      const updates = {};
+      inputs.forEach(inp => {
+        const m = inp.getAttribute('data-month');
+        const f = inp.getAttribute('data-field');
+        if (!updates[m]) updates[m] = {};
+        updates[m][f] = parseFloat(inp.value || 0);
+      });
+
+      Object.keys(updates).forEach(m => {
+        const prev = (p.months && p.months[m]) || { r: 0, q: 0, v: 0, c: 0, m: 0 };
+        const nextQ = updates[m].q;
+        const nextV = updates[m].v;
+        const dq = nextQ - Number(prev.q || 0);
+        const dv = nextV - Number(prev.v || 0);
+
+        if (!p.months[m]) p.months[m] = { r: 0, q: 0, v: 0, c: 0, m: 0 };
+        p.months[m].q = nextQ;
+        p.months[m].v = nextV;
+        p.totalRev = Number((Number(p.totalRev || 0) + dv).toFixed(2));
+
+        if (!state.salesReport.byMonth[m]) state.salesReport.byMonth[m] = { r: 0, q: 0, v: 0, c: 0, m: 0 };
+        state.salesReport.byMonth[m].q = Math.max(0, state.salesReport.byMonth[m].q + dq);
+        state.salesReport.byMonth[m].v = Math.max(0, state.salesReport.byMonth[m].v + dv);
+      });
+
+      saveSalesReportState();
+      closeProductSalesModal();
+      renderFiltersToolbar();
+      renderDataTable();
+      showToastNotification(`Updated monthly sales for ${p.description}.`);
+    }
+
+    function handleSalesCsvImport(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (ev) {
+        const text = ev.target.result || '';
+        const lines = text.split(/\r?\n/).filter(l => l.trim().length > 0);
+        if (lines.length < 2) {
+          showToastNotification('CSV file appears empty.');
+          return;
+        }
+        const headers = lines[0].split(',').map(h => h.replace(/"/g, '').trim().toLowerCase());
+        const findCol = (...names) => headers.findIndex(h => names.some(n => h.includes(n)));
+
+        const iMonth = findCol('month');
+        const iSite = findCol('site');
+        const iDate = findCol('date');
+        const iOrder = findCol('order');
+        const iInv = findCol('invoice');
+        const iCust = findCol('customer');
+        const iCat = findCol('category', 'channel');
+        const iPart = findCol('part');
+        const iPip = findCol('pip');
+        const iDesc = findCol('description', 'product');
+        const iQty = findCol('qty', 'units');
+        const iPrice = findCol('price');
+        const iRev = findCol('revenue');
+        const iTcogs = findCol('tcogs', 'cogs');
+
+        let added = 0;
+        for (let r = 1; r < lines.length; r++) {
+          const cols = lines[r].match(/(".*?"|[^",\s]+)(?=\s*,|\s*$)/g) || lines[r].split(',');
+          const getV = idx => (idx >= 0 && idx < cols.length) ? cols[idx].replace(/^"|"$/g, '').trim() : '';
+          const desc = getV(iDesc) || getV(iPart);
+          if (!desc) continue;
+          const qty = parseFloat(getV(iQty) || '0') || 0;
+          const price = parseFloat(getV(iPrice) || '0') || 0;
+          const rev = parseFloat(getV(iRev) || '0') || Number((qty * price).toFixed(2));
+          const tcogs = parseFloat(getV(iTcogs) || '0') || 0;
+          let m = getV(iMonth) || '2026.11';
+          if (m === '2026.1') m = '2026.10';
+          if (m === '2025.1') m = '2025.10';
+
+          const tx = {
+            id: 'IMP-' + Date.now() + '-' + r,
+            month: m,
+            site: getV(iSite) || 'SPE',
+            date: getV(iDate) || '2026-11-30',
+            orderNo: getV(iOrder) || ('IMP-' + r),
+            invoice: getV(iInv) || '',
+            customer: getV(iCust) || 'Imported Account',
+            branch: getV(iCust) || 'Imported Account',
+            market: 'UK',
+            category: getV(iCat) || 'Retail',
+            partNo: getV(iPart) || '',
+            pipCode: getV(iPip) || '',
+            description: desc,
+            qty,
+            price,
+            currency: 'GBP',
+            revenue: rev,
+            tcogs,
+            margin: Number((rev - tcogs).toFixed(2))
+          };
+          state.salesReport.transactions.unshift(tx);
+          applySalesDelta(tx, 1);
+          added++;
+        }
+
+        event.target.value = '';
+        if (added > 0) {
+          saveSalesReportState();
+          state.salesSubView = 'transactions';
+          renderFiltersToolbar();
+          renderDataTable();
+          showToastNotification(`Imported ${added} sales records into Sales Report.`);
+        } else {
+          showToastNotification('No valid sales rows found in CSV.');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function syncSalesReportToForecast() {
+      const m6 = ['2026.06', '2026.07', '2026.08', '2026.09', '2026.10', '2026.11'];
+      const qtyByPip = {};
+
+      (state.salesReport.products || []).forEach(sp => {
+        if (!sp.pipCode) return;
+        if (!qtyByPip[sp.pipCode]) qtyByPip[sp.pipCode] = [0, 0, 0, 0, 0, 0];
+        m6.forEach((mo, idx) => {
+          const cell = sp.months && sp.months[mo];
+          if (cell) qtyByPip[sp.pipCode][idx] += Number(cell.q || 0);
+        });
+      });
+
+      let synced = 0;
+      state.products.forEach(p => {
+        if (p.pipCode && qtyByPip[p.pipCode]) {
+          const arr = qtyByPip[p.pipCode].map(v => Math.round(v));
+          if (arr.some(v => v > 0)) {
+            p.history6m = arr;
+            p.actualSalesVelocity = arr[arr.length - 1];
+            synced++;
+          }
+        }
+      });
+
+      showToastNotification(`Synced ${synced} SKU 6-month actual histories from Sales Report into Sales Forecast.`);
+    }
+
+    // CSV Exporter
+    function handleExportCurrentView() {
+      if (state.activeFolder === 'sales_report') {
+        if (state.salesSubView === 'customer_pivot') {
+          const pivotMonths = state.salesPivotRange === 'all' ? (state.salesReport.months || []) : ['2026.08', '2026.09', '2026.10', '2026.11'];
+          const field = state.salesMetric === 'qty' ? 'q' : 'v';
+          let csv = `Customer,${pivotMonths.join(',')},Grand Total\n`;
+          Object.keys(state.salesReport.byCustomer || {}).sort().forEach(c => {
+            let tot = 0;
+            const vals = pivotMonths.map(m => {
+              const v = Number((state.salesReport.byCustomer[c][m] && state.salesReport.byCustomer[c][m][field]) || 0);
+              tot += v;
+              return v.toFixed(2);
+            });
+            csv += `"${c}",${vals.join(',')},${tot.toFixed(2)}\n`;
+          });
+          downloadBlob(csv, "Sales_Report_Customer_Pivot.csv", "text/csv");
+        } else if (state.salesSubView === 'transactions') {
+          let csv = "Month,Date,Order No,Invoice,Customer,Branch,Site,Category,Part No,PIP Code,Description,Qty,Price,Revenue,TCOGS,Margin\n";
+          (state.salesReport.transactions || []).forEach(t => {
+            csv += `"${t.month}","${t.date}","${t.orderNo}","${t.invoice}","${t.customer}","${t.branch}","${t.site}","${t.category}","${t.partNo}","${t.pipCode}","${t.description}",${t.qty},${t.price},${t.revenue},${t.tcogs},${t.margin}\n`;
+          });
+          downloadBlob(csv, "Sales_Report_Ledger.csv", "text/csv");
+        } else {
+          let csv = "Description,Part No,PIP Code,Site,Category,Aug 26 Qty,Aug 26 Rev,Sep 26 Qty,Sep 26 Rev,Oct 26 Qty,Oct 26 Rev,Nov 26 Qty,Nov 26 Rev\n";
+          (state.salesReport.products || []).forEach(p => {
+            const g = m => (p.months && p.months[m]) || { q: 0, v: 0 };
+            csv += `"${p.description}","${p.partNo}","${p.pipCode}","${p.site}","${p.category}",${g('2026.08').q},${g('2026.08').v},${g('2026.09').q},${g('2026.09').v},${g('2026.10').q},${g('2026.10').v},${g('2026.11').q},${g('2026.11').v}\n`;
+          });
+          downloadBlob(csv, "Sales_Report_Product_Summary.csv", "text/csv");
+        }
+        return;
+      }
+
+      if (state.activeFolder === 'khiloni') {
+        let csv = "Product Name,Part Code,PIP Code,Site,Batch Size,Shelf Life Months,Stock On Hand,Monthly Demand,Current MOS,Status,Batch Schedulers,Nov 26 Plan,Dec 26 Plan,Jan 27 Plan,Feb 27 Plan,Projected MOS\n";
+        state.products.forEach(p => {
+          const demand = p.nov2026Forecast > 0 ? p.nov2026Forecast : 1;
+          const mos = (p.stockOnHand / demand).toFixed(1);
+          const novPlan = (p.plannedBatches || 0) * (p.batchSize || 0);
+          const projMos = ((p.stockOnHand + novPlan) / demand).toFixed(1);
+          const mp = p.monthlyPlan || { dec: 0, jan: 0, feb: 0 };
+          csv += `"${p.name}","${p.partCode || ''}","${p.pipCode || ''}","${p.isInHouse ? 'In-House' : p.cmo}",${p.batchSize},${p.shelfLifeMonths},${p.stockOnHand},${p.nov2026Forecast},${mos},"${p.planStatus}",${p.plannedBatches},${novPlan},${mp.dec || 0},${mp.jan || 0},${mp.feb || 0},${projMos}\n`;
+        });
+        downloadBlob(csv, "Khiloni_Production_Plan.csv", "text/csv");
+      } else {
+        let csv = "Product Name,Part Code,PIP Code,Market,Source,Forecasting Method,Velocity Remarks,Nov 2026 Forecast,Previous Forecast,Variance Units,Dec 2026,Jan 2027,Feb 2027\n";
+        state.products.forEach(p => {
+          csv += `"${p.name}", "${p.partCode || ''}", "${p.pipCode || ''}", "${p.market}", "${p.isInHouse ? 'In-House' : p.cmo}", "${p.kyleMethod}M Moving Avg", "${p.kyleRemarks || ''}", ${p.nov2026Forecast},${p.prevForecastNov},${p.varianceUnits},${p.dec2026Forecast},${p.jan2027Forecast},${p.feb2027Forecast} \n`;
+        });
+        downloadBlob(csv, "Kyle_Commercial_Sales_Forecast.csv", "text/csv");
+      }
+    }
+
+    function downloadBlob(content, filename, contentType) {
+      const blob = new Blob([content], { type: contentType });
+      const url = URL.createObjectURL(blob);
+      const pom = document.createElement('a');
+      pom.href = url;
+      pom.setAttribute('download', filename);
+      pom.click();
+      URL.revokeObjectURL(url);
+    }
+  </script>
+</body>
+
+</html>

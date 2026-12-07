@@ -1,0 +1,14 @@
+# Ignore source spreadsheets, emails, and transcripts
+Forecasting sheets/
+*_transcript*.txt
+
+# Ignore temporary extraction/inspection scripts & intermediate JSONs
+*.ps1
+!start_server.ps1
+extracted_*.json
+kyle_methods.json
+
+# OS / Editor artifacts
+.DS_Store
+Thumbs.db
+*.log
