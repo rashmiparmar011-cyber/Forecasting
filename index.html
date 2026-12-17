@@ -2843,22 +2843,12 @@
               `;
             }).join('');
 
-        const presetBtn = (active) => active
-          ? 'px-2.5 py-1 rounded-md text-[11px] font-semibold bg-slate-900 text-white shadow-2xs'
-          : 'px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100';
-
         const panelEl = document.getElementById('pivotFieldsPanel');
         const panelHidden = panelEl && panelEl.classList.contains('hidden');
 
         filterBar.innerHTML = `
           <div class="flex flex-wrap items-center gap-2">${filterChips}</div>
           <div class="flex flex-wrap items-center gap-2 ml-auto">
-            <div class="inline-flex items-center gap-1 p-0.5 rounded-lg bg-white border border-slate-200 shadow-2xs">
-              ${schema.presets.map(p => {
-                const isActive = JSON.stringify(rowFields) === JSON.stringify(p.rows) && JSON.stringify(colFields) === JSON.stringify(p.columns);
-                return `<button onclick="applyPivotPreset('${p.id}')" class="${presetBtn(isActive)}">${p.label}</button>`;
-              }).join('')}
-            </div>
             <button onclick="togglePivotFieldsPanel()" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 inline-flex items-center gap-1.5 shadow-2xs">
               <svg class="w-3.5 h-3.5 text-violet-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
               <span>${panelHidden ? 'Show Pivot Fields' : 'Hide Fields'}</span>
