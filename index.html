@@ -325,7 +325,7 @@
             <!-- Dynamically populated -->
           </div>
 
-          <!-- 4 Pivot Areas (2x2 Grid) -->
+          <!-- 3 Layout Areas (Filters full width + Rows & Values side-by-side) -->
           <div class="p-3 bg-slate-50 flex-shrink-0 space-y-2">
             <div class="text-[10px] font-semibold text-slate-500 flex items-center justify-between">
               <span>Layout Areas</span>
@@ -333,21 +333,12 @@
             </div>
             <div class="grid grid-cols-2 gap-2">
               <!-- FILTERS -->
-              <div ondragover="onPivotDragOver(event)" ondrop="onPivotDrop(event, 'filters')" class="bg-white border border-slate-200 rounded-lg p-2 min-h-[84px] flex flex-col shadow-2xs">
+              <div ondragover="onPivotDragOver(event)" ondrop="onPivotDrop(event, 'filters')" class="col-span-2 bg-white border border-slate-200 rounded-lg p-2 min-h-[72px] flex flex-col shadow-2xs">
                 <div class="flex items-center gap-1 text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1.5">
                   <svg class="w-3 h-3 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"/></svg>
                   <span>Filters</span>
                 </div>
                 <div id="pivotAreaFilters" class="space-y-1 flex-1 max-h-[80px] overflow-y-auto"></div>
-              </div>
-
-              <!-- COLUMNS -->
-              <div ondragover="onPivotDragOver(event)" ondrop="onPivotDrop(event, 'columns')" class="bg-white border border-slate-200 rounded-lg p-2 min-h-[84px] flex flex-col shadow-2xs">
-                <div class="flex items-center gap-1 text-[10px] font-bold text-violet-600 uppercase tracking-wider mb-1.5">
-                  <svg class="w-3 h-3 text-violet-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7"/></svg>
-                  <span>Columns</span>
-                </div>
-                <div id="pivotAreaColumns" class="space-y-1 flex-1 max-h-[88px] overflow-y-auto"></div>
               </div>
 
               <!-- ROWS -->
@@ -1117,7 +1108,7 @@
         return {
           filters: ['site', 'category'],
           filterValues: { site: 'ALL', category: 'ALL', market: 'ALL', month: 'ALL', product: 'ALL', partNo: 'ALL', pipCode: 'ALL' },
-          columns: ['month'],
+          columns: [],
           rows: ['product', 'partNo', 'pipCode'],
           values: ['rev']
         };
@@ -1134,8 +1125,8 @@
       return {
         filters: ['month'],
         filterValues: { month: '2026.11', site: 'ALL', category: 'ALL', customer: 'ALL', market: 'ALL', product: 'ALL', partNo: 'ALL', pipCode: 'ALL' },
-        columns: ['product'],
-        rows: ['customer'],
+        columns: [],
+        rows: ['customer', 'product'],
         values: ['rev']
       };
     }
