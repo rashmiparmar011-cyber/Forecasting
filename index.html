@@ -1874,7 +1874,12 @@
               <th class="py-2.5 px-4 font-semibold whitespace-nowrap">Product Name</th>
               <th class="py-2.5 px-3 font-semibold whitespace-nowrap">Part Code</th>
               <th class="py-2.5 px-3 font-semibold whitespace-nowrap">PIP Code</th>
+              <th class="py-2.5 px-3 font-semibold whitespace-nowrap">Pack Size</th>
+              <th class="py-2.5 px-3 font-semibold whitespace-nowrap">CMO</th>
+              <th class="py-2.5 px-3 font-semibold text-center whitespace-nowrap">Priority</th>
               <th class="py-2.5 px-3 font-semibold whitespace-nowrap">Market</th>
+              <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap">Batch Size</th>
+              <th class="py-2.5 px-3 font-semibold text-center whitespace-nowrap">Status</th>
               <th class="py-2.5 px-3 font-semibold text-center whitespace-nowrap">Method</th>
               <th class="py-2.5 px-3 font-semibold whitespace-nowrap">Velocity Remark</th>
               <th class="py-2.5 px-3 font-semibold text-center whitespace-nowrap">
@@ -1903,6 +1908,8 @@
               const m = p.name.toLowerCase().includes(search) ||
                 (p.pipCode && p.pipCode.toLowerCase().includes(search)) ||
                 (p.partCode && p.partCode.toLowerCase().includes(search)) ||
+                (p.cmo && p.cmo.toLowerCase().includes(search)) ||
+                (p.status && p.status.toLowerCase().includes(search)) ||
                 (p.kyleRemarks && p.kyleRemarks.toLowerCase().includes(search));
               if (!m) return false;
             }
@@ -1935,6 +1942,13 @@
               varTag = `<span class="text-rose-600 font-mono font-bold">${p.varianceUnits.toLocaleString()}</span>`;
             }
 
+            const statusStr = (p.status || '').trim() || '-';
+            const statusBadge = statusStr === 'Active'
+              ? `<span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">Active</span>`
+              : (statusStr === 'NPI'
+                ? `<span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-slate-100 text-slate-700 border border-slate-200">NPI</span>`
+                : `<span class="text-slate-500 text-xs">${statusStr}</span>`);
+
             html += `
               <tr class="hover:bg-slate-50 transition-colors">
                 <td class="py-2.5 px-4">
@@ -1942,7 +1956,12 @@
                 </td>
                 <td class="py-2.5 px-3 font-mono text-slate-700 text-xs whitespace-nowrap">${p.partCode || '-'}</td>
                 <td class="py-2.5 px-3 font-mono text-slate-600 whitespace-nowrap">${p.pipCode || 'N/A'}</td>
+                <td class="py-2.5 px-3 text-slate-600 text-xs whitespace-nowrap">${p.packSize || '-'}</td>
+                <td class="py-2.5 px-3 text-slate-700 text-xs whitespace-nowrap">${p.cmo || (p.isInHouse ? 'In-house' : '-')}</td>
+                <td class="py-2.5 px-3 text-center font-mono text-slate-600 text-xs whitespace-nowrap">${p.priority || '-'}</td>
                 <td class="py-2.5 px-3 text-slate-700 font-semibold whitespace-nowrap">${p.market}</td>
+                <td class="py-2.5 px-3 text-right font-mono text-slate-600 whitespace-nowrap">${p.batchSize ? Number(p.batchSize).toLocaleString() : '-'}</td>
+                <td class="py-2.5 px-3 text-center whitespace-nowrap">${statusBadge}</td>
                 <td class="py-2.5 px-3 text-center whitespace-nowrap">${methodBadge}</td>
                 <td class="py-2.5 px-3 text-xs ${remarkColor} whitespace-nowrap">${p.kyleRemarks || 'Consistent Volume'}</td>
                 <td class="py-2.5 px-3 text-center whitespace-nowrap">
@@ -1965,7 +1984,7 @@
               </tr>
             `;
           });
-          tbody.innerHTML = html || '<tr><td colspan="13" class="text-center py-8 text-slate-400 font-medium">No matching products found for the selected filters.</td></tr>';
+          tbody.innerHTML = html || '<tr><td colspan="18" class="text-center py-8 text-slate-400 font-medium">No matching products found for the selected filters.</td></tr>';
         }
       }
     }
@@ -4314,10 +4333,10 @@
         });
         downloadBlob(csv, "Khiloni_Production_Plan.csv", "text/csv");
       } else {
-        let csv = "Product Name,Part Code,PIP Code,Market,Source,Forecasting Method,Velocity Remarks,Dec 2026 Forecast,Previous Forecast,Variance Units,Sep 2026,Oct 2026,Nov 2026\n";
+        let csv = "Product Name,Part Code,PIP Code,Pack Size,CMO,Priority,Market,Batch Size,Status,Forecasting Method,Velocity Remarks,Dec 2026 Forecast,Previous Forecast,Variance Units,Sep 2026,Oct 2026,Nov 2026\n";
         state.products.forEach(p => {
           const nOrBlank = (v) => (v === null || v === undefined) ? '' : v;
-          csv += `"${p.name}","${p.partCode || ''}","${p.pipCode || ''}","${p.market}","${p.isInHouse ? 'In-House' : p.cmo}","${p.kyleMethod}M Moving Avg","${p.kyleRemarks || ''}",${p.dec2026Forecast},${p.prevForecastNov},${p.varianceUnits},${nOrBlank(p.sep26Qty)},${nOrBlank(p.oct26Qty)},${nOrBlank(p.nov26Qty)}\n`;
+          csv += `"${p.name}","${p.partCode || ''}","${p.pipCode || ''}","${p.packSize || ''}","${p.cmo || (p.isInHouse ? 'In-house' : '')}","${p.priority || ''}","${p.market}",${p.batchSize || 0},"${(p.status || '').trim()}","${p.kyleMethod}M Moving Avg","${p.kyleRemarks || ''}",${p.dec2026Forecast},${p.prevForecastNov},${p.varianceUnits},${nOrBlank(p.sep26Qty)},${nOrBlank(p.oct26Qty)},${nOrBlank(p.nov26Qty)}\n`;
         });
         downloadBlob(csv, "Kyle_Commercial_Sales_Forecast.csv", "text/csv");
       }
