@@ -988,7 +988,7 @@
 
   <!-- LOAD UNIFIED DATASET -->
   <script src="data.js"></script>
-  <script src="sales_data.js?v=3"></script>
+  <script src="sales_data.js?v=4"></script>
 
   <!-- APPLICATION CONTROLLER JAVASCRIPT -->
   <script>
@@ -1085,15 +1085,17 @@
         if (raw) {
           const saved = JSON.parse(raw);
           const validCube = saved.cubeDims && saved.cubeDims.i && saved.cubeDims.n &&
-            Array.isArray(saved.cubeRows) && (saved.cubeRows.length === 0 || saved.cubeRows[0].length >= 11);
+            Array.isArray(saved.cubeRows) && (saved.cubeRows.length === 0 || saved.cubeRows[0].length >= 11) &&
+            Array.isArray(saved.months) && saved.months.includes('2026.12');
+          if (!validCube) return base;
           return {
             ...base,
             byMonth: saved.byMonth || base.byMonth,
             byCustomer: saved.byCustomer || base.byCustomer,
             products: saved.products || base.products,
             transactions: saved.transactions || base.transactions,
-            cubeDims: validCube ? saved.cubeDims : base.cubeDims,
-            cubeRows: validCube ? saved.cubeRows : base.cubeRows,
+            cubeDims: saved.cubeDims,
+            cubeRows: saved.cubeRows,
             hasCustomEdits: true
           };
         }
@@ -1116,7 +1118,7 @@
       if (subView === 'transactions') {
         return {
           filters: ['month', 'site', 'category'],
-          filterValues: { month: '2026.11', site: 'ALL', category: 'ALL', customer: 'ALL', branch: 'ALL', market: 'ALL', product: 'ALL', partNo: 'ALL', pipCode: 'ALL', date: 'ALL', orderNo: 'ALL', invoice: 'ALL' },
+          filterValues: { month: '2026.12', site: 'ALL', category: 'ALL', customer: 'ALL', branch: 'ALL', market: 'ALL', product: 'ALL', partNo: 'ALL', pipCode: 'ALL', date: 'ALL', orderNo: 'ALL', invoice: 'ALL' },
           columns: [],
           rows: ['date', 'orderNo', 'customer', 'product'],
           values: ['qty', 'rev', 'margin']
@@ -1124,7 +1126,7 @@
       }
       return {
         filters: ['month'],
-        filterValues: { month: '2026.11', site: 'ALL', category: 'ALL', customer: 'ALL', market: 'ALL', product: 'ALL', partNo: 'ALL', pipCode: 'ALL' },
+        filterValues: { month: '2026.12', site: 'ALL', category: 'ALL', customer: 'ALL', market: 'ALL', product: 'ALL', partNo: 'ALL', pipCode: 'ALL' },
         columns: [],
         rows: ['customer', 'product'],
         values: ['rev']
@@ -3907,7 +3909,9 @@
     }
 
     function syncSalesReportToForecast() {
-      const m6 = ['2026.06', '2026.07', '2026.08', '2026.09', '2026.10', '2026.11'];
+      const m6 = (state.salesReport.months && state.salesReport.months.length >= 6)
+        ? state.salesReport.months.slice(-6)
+        : ['2026.07', '2026.08', '2026.09', '2026.10', '2026.11', '2026.12'];
       const qtyByPip = {};
 
       (state.salesReport.products || []).forEach(sp => {
