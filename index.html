@@ -243,7 +243,7 @@
 
       <!-- SEARCH & FILTER TOOLBAR -->
       <div
-        class="px-6 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 bg-white flex-shrink-0">
+        class="px-6 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 bg-white flex-shrink-0 relative z-40">
 
         <div class="flex flex-wrap items-center gap-2.5 flex-1 min-w-[280px]">
           <!-- Filter Search -->
@@ -259,7 +259,7 @@
           </div>
 
           <!-- Secondary Filters Dropdowns (Populated based on Khiloni vs Kyle) -->
-          <div id="dynamicFilters" class="flex items-center gap-2">
+          <div id="dynamicFilters" class="flex flex-wrap items-center gap-2">
             <!-- Dynamically injected -->
           </div>
         </div>
@@ -1205,6 +1205,16 @@
         sortCol: 'selectedRev',
         sortDir: 'desc'
       },
+      gridFilters: {
+        kyle: {
+          method: 'ALL', priority: 'ALL', market: 'ALL', name: 'ALL',
+          partCode: 'ALL', pipCode: 'ALL', kyleRemarks: 'ALL', currency: 'ALL', customerPo: 'ALL'
+        },
+        khiloni: {
+          stockStatus: 'ALL', planStatus: 'ALL', site: ['In-House'],
+          name: 'ALL', partCode: 'ALL', pipCode: 'ALL'
+        }
+      },
       hasProductionEdits: Object.keys(loadProductionEdits()).length > 0,
       salesReport: loadSalesReportState(),
       products: buildInitialProducts(),
@@ -1350,23 +1360,229 @@
           ` : ''}
         `;
       } else if (state.activeFolder === 'khiloni') {
+        openGridFilterKey = null;
+        renderGridMultiFilterBar(container, 'khiloni');
+      } else {
+        openGridFilterKey = null;
+        renderGridMultiFilterBar(container, 'kyle');
+      }
+    }
+
+    let openGridFilterKey = null;
+    let gridFilterSearchMap = {};
+    let latestGridOptions = { kyle: {}, khiloni: {} };
+
+    function escFilterAttr(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function buildGenericFilterPopoverHtml(opts) {
+      const {
+        listId, searchVal, searchPlaceholder, items, selSet, alignRight,
+        onInputFn, onSelectAllFn, onClearFn, onToggleFn, onOnlyFn, onDoneFn
+      } = opts;
+      const isAll = selSet === null || (items.length > 0 && selSet.size >= items.length);
+      const selCount = isAll ? items.length : selSet.size;
+      const searchLower = (searchVal || '').toLowerCase();
+      const posCls = alignRight ? 'right-0' : 'left-0';
+
+      return `
+        <div class="absolute ${posCls} top-full mt-1.5 w-64 rounded-xl border border-slate-200 bg-white shadow-xl z-50 overflow-hidden text-left font-normal" onclick="event.stopPropagation()">
+          <div class="p-2 border-b border-slate-100 bg-slate-50/70 space-y-1.5">
+            <input type="text" value="${escFilterAttr(searchVal || '')}" placeholder="${escFilterAttr(searchPlaceholder)}" oninput="${onInputFn}" class="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 bg-white focus:outline-none focus:ring-1 focus:ring-slate-900 text-slate-900">
+            <div class="flex items-center justify-between text-[11px] px-0.5">
+              <span class="text-slate-500 font-medium">${isAll ? `All (${items.length})` : `${selCount} of ${items.length} selected`}</span>
+              <div class="flex items-center gap-2">
+                <button type="button" onclick="${onSelectAllFn}" class="font-semibold text-blue-600 hover:text-blue-800">All</button>
+                <button type="button" onclick="${onClearFn}" class="font-semibold text-slate-500 hover:text-rose-600">Clear</button>
+              </div>
+            </div>
+          </div>
+          <div id="${listId}" class="max-h-56 overflow-y-auto p-1.5 space-y-0.5">
+            ${items.length === 0 ? `<div class="py-4 text-center text-[11px] text-slate-400">No values available</div>` : items.map(it => {
+              const isChecked = isAll || selSet.has(it.val);
+              const isHidden = searchLower !== '' && !it.label.toLowerCase().includes(searchLower);
+              return `
+                <div data-filter-opt="1" data-label="${escFilterAttr(it.label)}" class="group flex items-center justify-between px-2 py-1 rounded-md hover:bg-slate-100 ${isHidden ? 'hidden' : ''}">
+                  <label class="flex items-center gap-2 flex-1 min-w-0 cursor-pointer">
+                    <input type="checkbox" data-val="${escFilterAttr(it.val)}" ${isChecked ? 'checked' : ''} onchange="${onToggleFn}" class="rounded border-slate-300 text-slate-900 focus:ring-0">
+                    <span class="text-xs font-medium text-slate-800 truncate" title="${escFilterAttr(it.label)}">${it.label}</span>
+                  </label>
+                  <button type="button" data-val="${escFilterAttr(it.val)}" onclick="${onOnlyFn}" class="opacity-0 group-hover:opacity-100 text-[10px] font-semibold text-violet-600 hover:text-violet-800 px-1.5 py-0.5 rounded hover:bg-violet-50 transition-opacity">Only</button>
+                </div>
+              `;
+            }).join('')}
+          </div>
+          <div class="px-2.5 py-1.5 border-t border-slate-100 bg-slate-50 flex items-center justify-end">
+            <button type="button" onclick="${onDoneFn}" class="px-2.5 py-1 rounded-md bg-slate-900 text-white text-[11px] font-semibold hover:bg-slate-800">Done</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function getGridFilterSelectedSet(folder, fk) {
+      const fMap = state.gridFilters[folder] || {};
+      const raw = fMap[fk];
+      if (!raw || raw === 'ALL') return null;
+      if (Array.isArray(raw)) return new Set(raw.map(String));
+      return new Set([String(raw)]);
+    }
+
+    function formatGridOptionLabel(folder, fk, opt) {
+      if (folder === 'kyle') {
+        if (fk === 'method') return opt === '3' ? '3M Moving Avg (Volatile/Review)' : '6M Moving Avg (Consistent)';
+        if (fk === 'priority') return opt === '1' ? 'Priority 1 (Core)' : (opt === '2' ? 'Priority 2 (Standard)' : `Priority ${opt}`);
+        if (fk === 'market') return opt === 'UK' ? 'United Kingdom' : (opt === 'UAE' ? 'UAE Export' : opt);
+      } else if (folder === 'khiloni') {
+        if (fk === 'stockStatus') {
+          if (opt === 'SHORTAGE') return 'Shortage (< Min MOS)';
+          if (opt === 'OPTIMAL') return 'Balanced Target Band';
+          if (opt === 'OVERSTOCK') return 'Overstock (> Max MOS)';
+        }
+      }
+      return opt;
+    }
+
+    function computeGridFilterOptions(folder) {
+      const prods = state.products || [];
+      const addUnique = (set, v) => { const s = String(v || '').trim(); if (s) set.add(s); };
+      if (folder === 'kyle') {
+        const sets = { method: new Set(['6', '3']), priority: new Set(), market: new Set(), name: new Set(), partCode: new Set(), pipCode: new Set(), kyleRemarks: new Set(), currency: new Set(), customerPo: new Set() };
+        prods.forEach(p => {
+          addUnique(sets.priority, p.priority);
+          addUnique(sets.market, p.market);
+          addUnique(sets.name, p.name);
+          addUnique(sets.partCode, p.partCode);
+          addUnique(sets.pipCode, p.pipCode);
+          addUnique(sets.kyleRemarks, p.kyleRemarks || 'Consistent Volume');
+          addUnique(sets.currency, p.currency);
+          if (Array.isArray(p.customerPoNos)) p.customerPoNos.forEach(po => addUnique(sets.customerPo, po));
+        });
+        const out = {};
+        Object.keys(sets).forEach(k => {
+          const arr = [...sets[k]];
+          if (k === 'method') arr.sort((a, b) => Number(b) - Number(a));
+          else if (k === 'priority') arr.sort((a, b) => Number(a) - Number(b));
+          else arr.sort((a, b) => a.localeCompare(b));
+          out[k] = arr;
+        });
+        latestGridOptions.kyle = out;
+        return out;
+      }
+      const siteSet = new Set(['In-House']);
+      const sets = { stockStatus: ['SHORTAGE', 'OPTIMAL', 'OVERSTOCK'], planStatus: ['Manufacture', 'Quantity under release'], name: new Set(), partCode: new Set(), pipCode: new Set() };
+      prods.forEach(p => {
+        if (!p.isInHouse && p.cmo) siteSet.add(p.cmo);
+        addUnique(sets.name, p.name);
+        addUnique(sets.partCode, p.partCode);
+        addUnique(sets.pipCode, p.pipCode);
+      });
+      const out = {
+        stockStatus: sets.stockStatus,
+        planStatus: sets.planStatus,
+        site: ['In-House', ...[...siteSet].filter(s => s !== 'In-House').sort()],
+        name: [...sets.name].sort(),
+        partCode: [...sets.partCode].sort(),
+        pipCode: [...sets.pipCode].sort()
+      };
+      latestGridOptions.khiloni = out;
+      return out;
+    }
+
+    function formatGridFilterSummary(folder, fk, options) {
+      const selSet = getGridFilterSelectedSet(folder, fk);
+      if (selSet === null || (options.length > 0 && selSet.size >= options.length)) return '(All)';
+      if (selSet.size === 0) return 'None';
+      const first = options.find(o => selSet.has(o)) || [...selSet][0];
+      const lbl = formatGridOptionLabel(folder, fk, first);
+      return selSet.size === 1 ? lbl : `${lbl} +${selSet.size - 1}`;
+    }
+
+    function renderGridFilterChip(folder, fk, label, options) {
+      const selSet = getGridFilterSelectedSet(folder, fk);
+      const isAll = selSet === null || (options.length > 0 && selSet.size >= options.length);
+      const selCount = isAll ? options.length : selSet.size;
+      const summary = formatGridFilterSummary(folder, fk, options);
+      const scopeKey = `${folder}:bar:${fk}`;
+      const isOpen = openGridFilterKey === scopeKey;
+      const searchVal = gridFilterSearchMap[fk] || '';
+      const listId = `gridFilterList_bar_${fk}`;
+      const popoverItems = options.map(o => ({ val: o, label: formatGridOptionLabel(folder, fk, o) }));
+
+      return `
+        <div class="relative inline-block" data-grid-filter-root="${scopeKey}">
+          <button type="button" onclick="toggleGridFilterDropdown('${scopeKey}', event)" class="inline-flex items-center border ${isOpen ? 'border-slate-900 ring-1 ring-slate-900/15' : 'border-slate-200 hover:border-slate-300'} rounded-lg overflow-hidden bg-white shadow-2xs transition-colors">
+            <span class="px-2.5 py-1.5 bg-slate-50 text-slate-500 font-semibold border-r border-slate-200 text-[11px]">${label}</span>
+            <span class="px-2.5 py-1.5 text-xs font-semibold ${selSet !== null && selSet.size === 0 ? 'text-rose-600' : 'text-slate-900'} flex items-center gap-1.5 max-w-[200px]">
+              <span class="truncate">${summary}</span>
+              ${!isAll && selCount > 1 ? `<span class="px-1.5 py-0.2 rounded-full bg-violet-100 text-violet-700 text-[10px] font-bold">${selCount}</span>` : ''}
+              <svg class="w-3 h-3 text-slate-400 flex-shrink-0 transition-transform ${isOpen ? 'rotate-180' : ''}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+            </span>
+          </button>
+          ${isOpen ? buildGenericFilterPopoverHtml({
+            listId, searchVal, searchPlaceholder: `Search ${label}...`, items: popoverItems, selSet, alignRight: false,
+            onInputFn: `filterGridDropdownList('${listId}', '${fk}', this.value)`,
+            onSelectAllFn: `selectAllGridFilter('${folder}', '${fk}', event)`,
+            onClearFn: `clearGridFilter('${folder}', '${fk}', event)`,
+            onToggleFn: `toggleGridFilterOption('${folder}', '${fk}', this)`,
+            onOnlyFn: `onlyGridFilterOption('${folder}', '${fk}', this, event)`,
+            onDoneFn: `closeGridFilterDropdown(event)`
+          }) : ''}
+        </div>
+      `;
+    }
+
+    function renderGridHeaderFilter(folder, fk, label, thClass, alignRight = false) {
+      const options = (latestGridOptions[folder] && latestGridOptions[folder][fk]) || [];
+      const selSet = getGridFilterSelectedSet(folder, fk);
+      const isFiltered = selSet !== null && !(options.length > 0 && selSet.size >= options.length);
+      const selCount = isFiltered ? selSet.size : options.length;
+      const scopeKey = `${folder}:col:${fk}`;
+      const isOpen = openGridFilterKey === scopeKey;
+      const searchVal = gridFilterSearchMap[fk] || '';
+      const listId = `gridFilterList_col_${fk}`;
+      const popoverItems = options.map(o => ({ val: o, label: formatGridOptionLabel(folder, fk, o) }));
+
+      return `
+        <th class="${thClass}" ${isOpen ? 'style="z-index: 50;"' : ''}>
+          <div class="relative flex items-center justify-between gap-1.5" data-grid-filter-root="${scopeKey}">
+            <span>${label}</span>
+            <button type="button" onclick="toggleGridFilterDropdown('${scopeKey}', event)" title="Filter ${label}" class="inline-flex items-center gap-0.5 px-1 py-0.5 rounded border ${isFiltered ? 'border-violet-300 bg-violet-100 text-violet-700' : (isOpen ? 'border-slate-900 bg-slate-200 text-slate-900' : 'border-slate-200 bg-white text-slate-400 hover:text-slate-900 hover:border-slate-300')} text-[10px] font-semibold transition-colors">
+              ${isFiltered ? `<span>${selCount}</span>` : ''}
+              <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"/></svg>
+            </button>
+            ${isOpen ? buildGenericFilterPopoverHtml({
+              listId, searchVal, searchPlaceholder: `Search ${label}...`, items: popoverItems, selSet, alignRight,
+              onInputFn: `filterGridDropdownList('${listId}', '${fk}', this.value)`,
+              onSelectAllFn: `selectAllGridFilter('${folder}', '${fk}', event)`,
+              onClearFn: `clearGridFilter('${folder}', '${fk}', event)`,
+              onToggleFn: `toggleGridFilterOption('${folder}', '${fk}', this)`,
+              onOnlyFn: `onlyGridFilterOption('${folder}', '${fk}', this, event)`,
+              onDoneFn: `closeGridFilterDropdown(event)`
+            }) : ''}
+          </div>
+        </th>
+      `;
+    }
+
+    function hasActiveGridFilter(folder) {
+      const fMap = state.gridFilters[folder] || {};
+      return Object.keys(fMap).some(k => {
+        if (folder === 'khiloni' && k === 'site') return Array.isArray(fMap[k]) ? !(fMap[k].length === 1 && fMap[k][0] === 'In-House') : fMap[k] !== 'In-House';
+        return fMap[k] && fMap[k] !== 'ALL';
+      });
+    }
+
+    function renderGridMultiFilterBar(container, folder) {
+      if (!container) container = document.getElementById('dynamicFilters');
+      if (!container) return;
+      const opts = computeGridFilterOptions(folder);
+      if (folder === 'khiloni') {
         container.innerHTML = `
-          <select id="filterStatus" onchange="renderDataTable()" class="px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 bg-slate-50 font-medium text-slate-700 focus:outline-none">
-            <option value="ALL">All Stock Statuses</option>
-            <option value="SHORTAGE">Shortage (&lt; Min MOS)</option>
-            <option value="OPTIMAL">Balanced Target Band</option>
-            <option value="OVERSTOCK">Overstock (&gt; Max MOS)</option>
-          </select>
-          <select id="filterPlanStatus" onchange="renderDataTable()" class="px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 bg-slate-50 font-medium text-slate-700 focus:outline-none">
-            <option value="ALL">All Plan Statuses</option>
-            <option value="Manufacture">Manufacture</option>
-            <option value="Quantity under release">Quantity under release</option>
-          </select>
-          <select id="filterSite" onchange="renderDataTable()" class="px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 bg-slate-50 font-medium text-slate-700 focus:outline-none">
-            <option value="INHOUSE" selected>In-House Only</option>
-            <option value="ALL">All Mfg Sites</option>
-            <option value="CMO">Contract Manufacturers</option>
-          </select>
+          ${renderGridFilterChip('khiloni', 'stockStatus', 'Stock Status', opts.stockStatus)}
+          ${renderGridFilterChip('khiloni', 'planStatus', 'Plan Status', opts.planStatus)}
+          ${renderGridFilterChip('khiloni', 'site', 'Mfg Site', opts.site)}
+          ${hasActiveGridFilter('khiloni') ? `<button onclick="resetAllGridFilters('khiloni')" class="px-2 py-1 text-[10px] font-semibold rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700">Reset Filters</button>` : ''}
           ${state.hasProductionEdits ? `
             <button onclick="resetProductionEdits()" class="px-2 py-1 text-[10px] font-semibold rounded-md bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100" title="Revert production edits back to baseline">
               Reset Edits
@@ -1375,29 +1591,88 @@
         `;
       } else {
         container.innerHTML = `
-          <select id="filterMethod" onchange="renderDataTable()" class="px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 bg-slate-50 font-medium text-slate-700 focus:outline-none">
-            <option value="ALL">All Forecast Methods</option>
-            <option value="6">6M Moving Avg (Consistent)</option>
-            <option value="3">3M Moving Avg (Volatile/Review)</option>
-          </select>
-          <select id="filterPriority" onchange="renderDataTable()" class="px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 bg-slate-50 font-medium text-slate-700 focus:outline-none">
-            <option value="ALL">All Priorities</option>
-            <option value="1">Priority 1 (Core)</option>
-            <option value="2">Priority 2 (Standard)</option>
-            <option value="3">Priority 3</option>
-            <option value="4">Priority 4</option>
-          </select>
-          <select id="filterMarket" onchange="renderDataTable()" class="px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 bg-slate-50 font-medium text-slate-700 focus:outline-none">
-            <option value="ALL">All Markets</option>
-            <option value="UK">United Kingdom</option>
-            <option value="UAE">UAE Export</option>
-          </select>
+          ${renderGridFilterChip('kyle', 'method', 'Forecast Method', opts.method)}
+          ${renderGridFilterChip('kyle', 'priority', 'Priority', opts.priority)}
+          ${renderGridFilterChip('kyle', 'market', 'Market', opts.market)}
+          ${hasActiveGridFilter('kyle') ? `<button onclick="resetAllGridFilters('kyle')" class="px-2 py-1 text-[10px] font-semibold rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700">Reset Filters</button>` : ''}
           <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/80">
             <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
             <span>586-SI Daily Sales Feed Active (Synced 06:45 AM)</span>
           </div>
         `;
       }
+    }
+
+    function refreshGridToolbarAndTable(folder) {
+      renderGridMultiFilterBar(document.getElementById('dynamicFilters'), folder);
+      renderDataTable();
+    }
+
+    function toggleGridFilterDropdown(scopeKey, ev) {
+      if (ev) ev.stopPropagation();
+      openGridFilterKey = (openGridFilterKey === scopeKey) ? null : scopeKey;
+      const folder = state.activeFolder === 'khiloni' ? 'khiloni' : 'kyle';
+      refreshGridToolbarAndTable(folder);
+    }
+
+    function closeGridFilterDropdown(ev) {
+      if (ev) ev.stopPropagation();
+      if (openGridFilterKey !== null) {
+        openGridFilterKey = null;
+        const folder = state.activeFolder === 'khiloni' ? 'khiloni' : 'kyle';
+        refreshGridToolbarAndTable(folder);
+      }
+    }
+
+    function filterGridDropdownList(listId, fk, term) {
+      gridFilterSearchMap[fk] = term || '';
+      const q = (term || '').toLowerCase();
+      const listEl = document.getElementById(listId);
+      if (!listEl) return;
+      listEl.querySelectorAll('[data-filter-opt]').forEach(item => {
+        const txt = (item.getAttribute('data-label') || '').toLowerCase();
+        item.classList.toggle('hidden', q !== '' && !txt.includes(q));
+      });
+    }
+
+    function toggleGridFilterOption(folder, fk, checkboxEl) {
+      const val = checkboxEl.getAttribute('data-val');
+      const checked = checkboxEl.checked;
+      const options = (latestGridOptions[folder] && latestGridOptions[folder][fk]) || [];
+      const curSet = getGridFilterSelectedSet(folder, fk);
+      const nextSet = curSet === null ? new Set(options) : new Set(curSet);
+      if (checked) nextSet.add(val);
+      else nextSet.delete(val);
+      state.gridFilters[folder][fk] = (options.length > 0 && nextSet.size >= options.length) ? 'ALL' : [...nextSet];
+      refreshGridToolbarAndTable(folder);
+    }
+
+    function onlyGridFilterOption(folder, fk, btnEl, ev) {
+      if (ev) { ev.preventDefault(); ev.stopPropagation(); }
+      state.gridFilters[folder][fk] = [btnEl.getAttribute('data-val')];
+      refreshGridToolbarAndTable(folder);
+    }
+
+    function selectAllGridFilter(folder, fk, ev) {
+      if (ev) ev.stopPropagation();
+      state.gridFilters[folder][fk] = 'ALL';
+      refreshGridToolbarAndTable(folder);
+    }
+
+    function clearGridFilter(folder, fk, ev) {
+      if (ev) ev.stopPropagation();
+      state.gridFilters[folder][fk] = [];
+      refreshGridToolbarAndTable(folder);
+    }
+
+    function resetAllGridFilters(folder) {
+      openGridFilterKey = null;
+      if (folder === 'khiloni') {
+        state.gridFilters.khiloni = { stockStatus: 'ALL', planStatus: 'ALL', site: ['In-House'], name: 'ALL', partCode: 'ALL', pipCode: 'ALL' };
+      } else {
+        state.gridFilters.kyle = { method: 'ALL', priority: 'ALL', market: 'ALL', name: 'ALL', partCode: 'ALL', pipCode: 'ALL', kyleRemarks: 'ALL', currency: 'ALL', customerPo: 'ALL' };
+      }
+      refreshGridToolbarAndTable(folder);
     }
 
     function handleSearchFilter() {
@@ -1417,12 +1692,13 @@
 
       if (state.activeFolder === 'khiloni') {
         // KHILONI PRODUCTION TABLE
+        computeGridFilterOptions('khiloni');
         thead.innerHTML = `
           <tr>
-            <th class="py-2.5 px-4 font-semibold whitespace-nowrap">Product Name</th>
-            <th class="py-2.5 px-3 font-semibold whitespace-nowrap">Part Code</th>
-            <th class="py-2.5 px-3 font-semibold whitespace-nowrap">PIP Code</th>
-            <th class="py-2.5 px-3 font-semibold whitespace-nowrap">Site</th>
+            ${renderGridHeaderFilter('khiloni', 'name', 'Product Name', 'py-2.5 px-4 font-semibold whitespace-nowrap')}
+            ${renderGridHeaderFilter('khiloni', 'partCode', 'Part Code', 'py-2.5 px-3 font-semibold whitespace-nowrap')}
+            ${renderGridHeaderFilter('khiloni', 'pipCode', 'PIP Code', 'py-2.5 px-3 font-semibold whitespace-nowrap')}
+            ${renderGridHeaderFilter('khiloni', 'site', 'Site', 'py-2.5 px-3 font-semibold whitespace-nowrap')}
             <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap">Batch Size</th>
             <th class="py-2.5 px-3 font-semibold text-center whitespace-nowrap">Shelf Life Months</th>
             <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap">Stock On Hand</th>
@@ -1433,7 +1709,7 @@
                 <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
               </button>
             </th>
-            <th class="py-2.5 px-3 font-semibold whitespace-nowrap">Status</th>
+            ${renderGridHeaderFilter('khiloni', 'planStatus', 'Status', 'py-2.5 px-3 font-semibold whitespace-nowrap')}
             <th class="py-2.5 px-3 font-semibold text-center whitespace-nowrap">
               <span>Batch Schedulers</span>
               <button onclick="openGuideModal('production')" class="inline-flex items-center text-slate-400 hover:text-blue-600 ml-1 align-middle" title="Guide: How vessel batch scheduling works">
@@ -1449,22 +1725,27 @@
           </tr>
         `;
 
-        const filterStatus = document.getElementById('filterStatus') ? document.getElementById('filterStatus').value : 'ALL';
-        const filterPlanStatus = document.getElementById('filterPlanStatus') ? document.getElementById('filterPlanStatus').value : 'ALL';
-        const filterSite = document.getElementById('filterSite') ? document.getElementById('filterSite').value : 'INHOUSE';
+        const selStockStatus = getGridFilterSelectedSet('khiloni', 'stockStatus');
+        const selPlanStatus = getGridFilterSelectedSet('khiloni', 'planStatus');
+        const selSite = getGridFilterSelectedSet('khiloni', 'site');
+        const selProdName = getGridFilterSelectedSet('khiloni', 'name');
+        const selPartCode = getGridFilterSelectedSet('khiloni', 'partCode');
+        const selPipCode = getGridFilterSelectedSet('khiloni', 'pipCode');
 
         const filtered = state.products.filter(p => {
-          if (filterSite === 'INHOUSE' && !p.isInHouse) return false;
-          if (filterSite === 'CMO' && p.isInHouse) return false;
-          if (filterPlanStatus !== 'ALL' && p.planStatus !== filterPlanStatus) return false;
+          const siteLabel = p.isInHouse ? 'In-House' : (p.cmo || '');
+          if (selSite !== null && !selSite.has(siteLabel)) return false;
+          if (selPlanStatus !== null && !selPlanStatus.has(p.planStatus)) return false;
+          if (selProdName !== null && !selProdName.has(String(p.name || '').trim())) return false;
+          if (selPartCode !== null && !selPartCode.has(String(p.partCode || '').trim())) return false;
+          if (selPipCode !== null && !selPipCode.has(String(p.pipCode || '').trim())) return false;
 
           const demand = p.nov2026Forecast > 0 ? p.nov2026Forecast : 1;
           const mos = p.stockOnHand / demand;
           const minMos = p.shelfLifeMonths <= 12 ? 2.0 : 3.0;
           const maxMos = p.shelfLifeMonths <= 12 ? 4.0 : 8.0;
-          if (filterStatus === 'SHORTAGE' && mos >= minMos) return false;
-          if (filterStatus === 'OPTIMAL' && (mos < minMos || mos > maxMos)) return false;
-          if (filterStatus === 'OVERSTOCK' && mos <= maxMos) return false;
+          const rowStockCat = mos < minMos ? 'SHORTAGE' : (mos <= maxMos ? 'OPTIMAL' : 'OVERSTOCK');
+          if (selStockStatus !== null && !selStockStatus.has(rowStockCat)) return false;
 
           if (search) {
             const m = p.name.toLowerCase().includes(search) ||
@@ -1595,23 +1876,19 @@
               </tr>
             `;
           });
-          tbody.innerHTML = html;
+          tbody.innerHTML = html || '<tr><td colspan="22" class="text-center py-8 text-slate-400 font-medium">No matching products found for the selected filters.</td></tr>';
 
         } else {
           // KYLE SALES FORECAST TABLE
+          computeGridFilterOptions('kyle');
           thead.innerHTML = `
             <tr>
-              <th class="py-2.5 px-4 font-semibold whitespace-nowrap">Product Name</th>
-              <th class="py-2.5 px-3 font-semibold whitespace-nowrap">Part Code</th>
-              <th class="py-2.5 px-3 font-semibold whitespace-nowrap">PIP Code</th>
-              <th class="py-2.5 px-3 font-semibold whitespace-nowrap">Market</th>
-              <th class="py-2.5 px-3 font-semibold text-center whitespace-nowrap">
-                <span>Method</span>
-                <button onclick="openGuideModal('forecasting')" class="inline-flex items-center text-slate-400 hover:text-blue-600 ml-1 align-middle" title="Guide: How 3M vs 6M Moving Average is chosen">
-                  <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                </button>
-              </th>
-              <th class="py-2.5 px-3 font-semibold whitespace-nowrap">Velocity Remark</th>
+              ${renderGridHeaderFilter('kyle', 'name', 'Product Name', 'py-2.5 px-4 font-semibold whitespace-nowrap')}
+              ${renderGridHeaderFilter('kyle', 'partCode', 'Part Code', 'py-2.5 px-3 font-semibold whitespace-nowrap')}
+              ${renderGridHeaderFilter('kyle', 'pipCode', 'PIP Code', 'py-2.5 px-3 font-semibold whitespace-nowrap')}
+              ${renderGridHeaderFilter('kyle', 'market', 'Market', 'py-2.5 px-3 font-semibold whitespace-nowrap')}
+              ${renderGridHeaderFilter('kyle', 'method', 'Method', 'py-2.5 px-3 font-semibold text-center whitespace-nowrap')}
+              ${renderGridHeaderFilter('kyle', 'kyleRemarks', 'Velocity Remark', 'py-2.5 px-3 font-semibold whitespace-nowrap')}
               <th class="py-2.5 px-3 font-semibold text-center whitespace-nowrap">
                 <span>Nov '26 Forecast (Edit)</span>
                 <button onclick="openGuideModal('forecasting')" class="inline-flex items-center text-slate-400 hover:text-blue-600 ml-1 align-middle" title="Guide: How forecast steppers & smoothing work">
@@ -1624,10 +1901,10 @@
               <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap">SALE_UNIT_PRICE</th>
               <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap">NET_CURR_AMOUNT</th>
               <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap">NET_DOM_AMOUNT</th>
-              <th class="py-2.5 px-3 font-semibold text-center whitespace-nowrap">CURRENCY</th>
+              ${renderGridHeaderFilter('kyle', 'currency', 'CURRENCY', 'py-2.5 px-3 font-semibold text-center whitespace-nowrap', true)}
               <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap">UNIT_COST</th>
               <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap">TOTAL_COST</th>
-              <th class="py-2.5 px-3 font-semibold whitespace-nowrap">CUSTOMER_PO_NO</th>
+              ${renderGridHeaderFilter('kyle', 'customerPo', 'CUSTOMER_PO_NO', 'py-2.5 px-3 font-semibold whitespace-nowrap', true)}
               <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap" title="Actual units sold in Sep 2026">Sep '26</th>
               <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap" title="Actual units sold in Oct 2026">Oct '26</th>
               <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap" title="Actual units sold in Nov 2026">Nov '26</th>
@@ -1636,14 +1913,29 @@
             </tr>
           `;
 
-          const filterPrio = document.getElementById('filterPriority') ? document.getElementById('filterPriority').value : 'ALL';
-          const filterMkt = document.getElementById('filterMarket') ? document.getElementById('filterMarket').value : 'ALL';
-          const filterMethod = document.getElementById('filterMethod') ? document.getElementById('filterMethod').value : 'ALL';
+          const selPrio = getGridFilterSelectedSet('kyle', 'priority');
+          const selMkt = getGridFilterSelectedSet('kyle', 'market');
+          const selMethod = getGridFilterSelectedSet('kyle', 'method');
+          const selName = getGridFilterSelectedSet('kyle', 'name');
+          const selPart = getGridFilterSelectedSet('kyle', 'partCode');
+          const selPip = getGridFilterSelectedSet('kyle', 'pipCode');
+          const selRemark = getGridFilterSelectedSet('kyle', 'kyleRemarks');
+          const selCurrency = getGridFilterSelectedSet('kyle', 'currency');
+          const selCustPo = getGridFilterSelectedSet('kyle', 'customerPo');
 
           const filtered = state.products.filter(p => {
-            if (filterPrio !== 'ALL' && p.priority != filterPrio) return false;
-            if (filterMkt !== 'ALL' && p.market !== filterMkt) return false;
-            if (filterMethod !== 'ALL' && p.kyleMethod != filterMethod) return false;
+            if (selPrio !== null && !selPrio.has(String(p.priority || '').trim())) return false;
+            if (selMkt !== null && !selMkt.has(String(p.market || '').trim())) return false;
+            if (selMethod !== null && !selMethod.has(String(p.kyleMethod || '').trim())) return false;
+            if (selName !== null && !selName.has(String(p.name || '').trim())) return false;
+            if (selPart !== null && !selPart.has(String(p.partCode || '').trim())) return false;
+            if (selPip !== null && !selPip.has(String(p.pipCode || '').trim())) return false;
+            if (selRemark !== null && !selRemark.has(String(p.kyleRemarks || 'Consistent Volume').trim())) return false;
+            if (selCurrency !== null && !selCurrency.has(String(p.currency || '').trim())) return false;
+            if (selCustPo !== null) {
+              const pos = Array.isArray(p.customerPoNos) ? p.customerPoNos : [];
+              if (!pos.some(po => selCustPo.has(String(po).trim()))) return false;
+            }
 
             if (search) {
               const m = p.name.toLowerCase().includes(search) ||
@@ -1733,7 +2025,7 @@
               </tr>
             `;
           });
-          tbody.innerHTML = html;
+          tbody.innerHTML = html || '<tr><td colspan="22" class="text-center py-8 text-slate-400 font-medium">No matching products found for the selected filters.</td></tr>';
         }
       }
     }
@@ -2370,6 +2662,11 @@
         openPivotFilterKey = null;
         renderPivotReport(getGlobalSearchTerm());
       }
+      if (openGridFilterKey && !ev.target.closest('[data-grid-filter-root]')) {
+        openGridFilterKey = null;
+        const folder = state.activeFolder === 'khiloni' ? 'khiloni' : 'kyle';
+        refreshGridToolbarAndTable(folder);
+      }
     });
 
     function getPivotFilterSelectedSet(cfg, fk) {
@@ -2416,47 +2713,24 @@
     }
 
     function buildPivotFilterPopoverHtml(fk, fLabel, options, cfg, scopePrefix) {
-      const escAttr = (s) => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
       const selSet = getPivotFilterSelectedSet(cfg, fk);
-      const isAll = selSet === null || (options.length > 0 && selSet.size >= options.length);
-      const selCount = isAll ? options.length : selSet.size;
-      const searchTerm = pivotFilterSearchMap[fk] || '';
-      const searchLower = searchTerm.toLowerCase();
+      const searchVal = pivotFilterSearchMap[fk] || '';
       const listId = `pivotFilterList_${scopePrefix}_${fk}`;
-
-      return `
-        <div class="absolute left-0 top-full mt-1.5 w-64 rounded-xl border border-slate-200 bg-white shadow-xl z-50 overflow-hidden text-left font-normal" onclick="event.stopPropagation()">
-          <div class="p-2 border-b border-slate-100 bg-slate-50/70 space-y-1.5">
-            <input type="text" value="${escAttr(searchTerm)}" placeholder="Search ${escAttr(fLabel)}..." oninput="filterPivotDropdownList('${listId}', '${fk}', this.value)" class="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 bg-white focus:outline-none focus:ring-1 focus:ring-slate-900 text-slate-900">
-            <div class="flex items-center justify-between text-[11px] px-0.5">
-              <span class="text-slate-500 font-medium">${isAll ? `All (${options.length})` : `${selCount} of ${options.length} selected`}</span>
-              <div class="flex items-center gap-2">
-                <button type="button" onclick="selectAllPivotFilter('${fk}', event)" class="font-semibold text-blue-600 hover:text-blue-800">All</button>
-                <button type="button" onclick="clearPivotFilter('${fk}', event)" class="font-semibold text-slate-500 hover:text-rose-600">Clear</button>
-              </div>
-            </div>
-          </div>
-          <div id="${listId}" class="max-h-56 overflow-y-auto p-1.5 space-y-0.5">
-            ${options.length === 0 ? `<div class="py-4 text-center text-[11px] text-slate-400">No values available</div>` : options.map(opt => {
-              const disp = formatPivotDimLabel(fk, opt);
-              const isChecked = isAll || selSet.has(opt);
-              const isHidden = searchLower !== '' && !disp.toLowerCase().includes(searchLower);
-              return `
-                <div data-filter-opt="1" data-label="${escAttr(disp)}" class="group flex items-center justify-between px-2 py-1 rounded-md hover:bg-slate-100 ${isHidden ? 'hidden' : ''}">
-                  <label class="flex items-center gap-2 flex-1 min-w-0 cursor-pointer">
-                    <input type="checkbox" data-val="${escAttr(opt)}" ${isChecked ? 'checked' : ''} onchange="togglePivotFilterOption('${fk}', this)" class="rounded border-slate-300 text-slate-900 focus:ring-0">
-                    <span class="text-xs font-medium text-slate-800 truncate" title="${escAttr(disp)}">${disp}</span>
-                  </label>
-                  <button type="button" data-val="${escAttr(opt)}" onclick="onlyPivotFilterOption('${fk}', this, event)" class="opacity-0 group-hover:opacity-100 text-[10px] font-semibold text-violet-600 hover:text-violet-800 px-1.5 py-0.5 rounded hover:bg-violet-50 transition-opacity">Only</button>
-                </div>
-              `;
-            }).join('')}
-          </div>
-          <div class="px-2.5 py-1.5 border-t border-slate-100 bg-slate-50 flex items-center justify-end">
-            <button type="button" onclick="closePivotFilterDropdown(event)" class="px-2.5 py-1 rounded-md bg-slate-900 text-white text-[11px] font-semibold hover:bg-slate-800">Done</button>
-          </div>
-        </div>
-      `;
+      const items = options.map(opt => ({ val: opt, label: formatPivotDimLabel(fk, opt) }));
+      return buildGenericFilterPopoverHtml({
+        listId,
+        searchVal,
+        searchPlaceholder: `Search ${fLabel}...`,
+        items,
+        selSet,
+        alignRight: false,
+        onInputFn: `filterPivotDropdownList('${listId}', '${fk}', this.value)`,
+        onSelectAllFn: `selectAllPivotFilter('${fk}', event)`,
+        onClearFn: `clearPivotFilter('${fk}', event)`,
+        onToggleFn: `togglePivotFilterOption('${fk}', this)`,
+        onOnlyFn: `onlyPivotFilterOption('${fk}', this, event)`,
+        onDoneFn: `closePivotFilterDropdown(event)`
+      });
     }
 
     function togglePivotFilterOption(fk, checkboxEl) {
