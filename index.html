@@ -988,7 +988,7 @@
 
   <!-- LOAD UNIFIED DATASET -->
   <script src="data.js"></script>
-  <script src="sales_data.js?v=4"></script>
+  <script src="sales_data.js?v=5"></script>
 
   <!-- APPLICATION CONTROLLER JAVASCRIPT -->
   <script>
@@ -1030,6 +1030,22 @@
       };
     }
 
+    function normLicencePartCode(s) {
+      return String(s || '').toUpperCase().replace(/-CMO$/i, '').replace(/[^A-Z0-9]/g, '');
+    }
+
+    function getLicenceMetricsForProduct(p) {
+      if (typeof LICENCE_SALES_METRICS === 'undefined') return null;
+      const np = normLicencePartCode(p.partCode);
+      if (np && LICENCE_SALES_METRICS.byNormPart && LICENCE_SALES_METRICS.byNormPart[np]) {
+        return LICENCE_SALES_METRICS.byNormPart[np];
+      }
+      if (p.pipCode && LICENCE_SALES_METRICS.byPip && LICENCE_SALES_METRICS.byPip[p.pipCode]) {
+        return LICENCE_SALES_METRICS.byPip[p.pipCode];
+      }
+      return null;
+    }
+
     function buildInitialProducts() {
       if (typeof UNIFIED_PRODUCTS === 'undefined') return [];
       const savedMap = loadProductionEdits();
@@ -1046,6 +1062,8 @@
         const qtyUnderRelease = ov.qtyUnderRelease !== undefined ? ov.qtyUnderRelease : defaultRelQty;
         const relActive = planStatus === 'Quantity under release' ? qtyUnderRelease : 0;
         const autoPlan = computeAutoMonthlyPlan({ ...p, batchSize }, relActive, plannedBatches * batchSize);
+        const lic = getLicenceMetricsForProduct(p);
+        const poArr = lic && Array.isArray(lic.customerPoNos) ? lic.customerPoNos : [];
 
         return {
           ...p,
@@ -1054,6 +1072,15 @@
           planStatus,
           qtyUnderRelease,
           monthlyPlan: ov.monthlyPlan ? { ...autoPlan, ...ov.monthlyPlan } : autoPlan,
+          invoicedQty: lic ? lic.invoicedQty : null,
+          saleUnitPrice: lic ? lic.saleUnitPrice : null,
+          netCurrAmount: lic ? lic.netCurrAmount : null,
+          netDomAmount: lic ? lic.netDomAmount : null,
+          currency: lic ? lic.currency : '',
+          unitCost: lic ? lic.unitCost : null,
+          totalCost: lic ? lic.totalCost : null,
+          customerPoNos: poArr,
+          customerPoStr: poArr.join(', '),
           kyleMethod: rule ? rule.method : 6,
           kyleRemarks: rule ? rule.remarks : 'Consistent Volume',
           kyleNotes: rule ? rule.notes : '',
@@ -1547,29 +1574,37 @@
           // KYLE SALES FORECAST TABLE
           thead.innerHTML = `
             <tr>
-              <th class="py-2.5 px-4 font-semibold">Product Name</th>
-              <th class="py-2.5 px-3 font-semibold">Part Code</th>
-              <th class="py-2.5 px-3 font-semibold">PIP Code</th>
-              <th class="py-2.5 px-3 font-semibold">Market</th>
+              <th class="py-2.5 px-4 font-semibold whitespace-nowrap">Product Name</th>
+              <th class="py-2.5 px-3 font-semibold whitespace-nowrap">Part Code</th>
+              <th class="py-2.5 px-3 font-semibold whitespace-nowrap">PIP Code</th>
+              <th class="py-2.5 px-3 font-semibold whitespace-nowrap">Market</th>
               <th class="py-2.5 px-3 font-semibold text-center whitespace-nowrap">
                 <span>Method</span>
                 <button onclick="openGuideModal('forecasting')" class="inline-flex items-center text-slate-400 hover:text-blue-600 ml-1 align-middle" title="Guide: How 3M vs 6M Moving Average is chosen">
                   <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                 </button>
               </th>
-              <th class="py-2.5 px-3 font-semibold">Velocity Remark</th>
+              <th class="py-2.5 px-3 font-semibold whitespace-nowrap">Velocity Remark</th>
               <th class="py-2.5 px-3 font-semibold text-center whitespace-nowrap">
                 <span>Nov '26 Forecast (Edit)</span>
                 <button onclick="openGuideModal('forecasting')" class="inline-flex items-center text-slate-400 hover:text-blue-600 ml-1 align-middle" title="Guide: How forecast steppers & smoothing work">
                   <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                 </button>
               </th>
-              <th class="py-2.5 px-3 font-semibold text-right">Prev Forecast</th>
-              <th class="py-2.5 px-3 font-semibold text-right">Variance</th>
-              <th class="py-2.5 px-3 font-semibold text-right">Dec '26</th>
-              <th class="py-2.5 px-3 font-semibold text-right">Jan '27</th>
-              <th class="py-2.5 px-3 font-semibold text-right">Feb '27</th>
-              <th class="py-2.5 px-3 font-semibold text-center">Action</th>
+              <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap">Prev Forecast</th>
+              <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap">Variance</th>
+              <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap">Dec '26</th>
+              <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap">Jan '27</th>
+              <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap">Feb '27</th>
+              <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap bg-blue-50/70 text-blue-900">INVOICED_QTY</th>
+              <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap bg-blue-50/70 text-blue-900">SALE_UNIT_PRICE</th>
+              <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap bg-blue-50/70 text-blue-900">NET_CURR_AMOUNT</th>
+              <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap bg-blue-50/70 text-blue-900">NET_DOM_AMOUNT</th>
+              <th class="py-2.5 px-3 font-semibold text-center whitespace-nowrap bg-blue-50/70 text-blue-900">CURRENCY</th>
+              <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap bg-blue-50/70 text-blue-900">UNIT_COST</th>
+              <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap bg-blue-50/70 text-blue-900">TOTAL_COST</th>
+              <th class="py-2.5 px-3 font-semibold whitespace-nowrap bg-blue-50/70 text-blue-900">CUSTOMER_PO_NO</th>
+              <th class="py-2.5 px-3 font-semibold text-center whitespace-nowrap">Action</th>
             </tr>
           `;
 
@@ -1586,7 +1621,8 @@
               const m = p.name.toLowerCase().includes(search) ||
                 (p.pipCode && p.pipCode.toLowerCase().includes(search)) ||
                 (p.partCode && p.partCode.toLowerCase().includes(search)) ||
-                (p.kyleRemarks && p.kyleRemarks.toLowerCase().includes(search));
+                (p.kyleRemarks && p.kyleRemarks.toLowerCase().includes(search)) ||
+                (p.customerPoStr && p.customerPoStr.toLowerCase().includes(search));
               if (!m) return false;
             }
             return true;
@@ -1594,6 +1630,15 @@
 
           const countEl = document.getElementById('tableRowCount');
           if (countEl) countEl.innerText = filtered.length;
+
+          const fmtLicNum = (val, decimals = 2) => {
+            if (val === null || val === undefined) return '<span class="text-slate-300">—</span>';
+            return Number(val).toLocaleString('en-GB', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+          };
+          const fmtLicQty = (val) => {
+            if (val === null || val === undefined) return '<span class="text-slate-300">—</span>';
+            return Math.round(Number(val)).toLocaleString('en-GB');
+          };
 
           let html = '';
           filtered.forEach(p => {
@@ -1613,29 +1658,45 @@
               varTag = `<span class="text-rose-600 font-mono font-bold">${p.varianceUnits.toLocaleString()}</span>`;
             }
 
+            const poList = Array.isArray(p.customerPoNos) ? p.customerPoNos : [];
+            const poHtml = poList.length === 0
+              ? '<span class="text-slate-300">—</span>'
+              : `<span class="inline-flex items-center gap-1 font-mono text-[11px] text-slate-700" title="${poList.join(', ')}"><span>${poList[0]}</span>${poList.length > 1 ? `<span class="px-1 py-0.2 rounded bg-slate-100 text-slate-600 border border-slate-200 text-[9px] font-bold">+${poList.length - 1}</span>` : ''}</span>`;
+            const curHtml = p.currency
+              ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold font-mono bg-slate-100 text-slate-700">${p.currency}</span>`
+              : '<span class="text-slate-300">—</span>';
+
             html += `
               <tr class="hover:bg-slate-50 transition-colors">
                 <td class="py-2.5 px-4">
-                  <div class="font-bold text-slate-900 leading-tight">${p.name}</div>
+                  <div class="font-bold text-slate-900 leading-tight whitespace-nowrap">${p.name}</div>
                 </td>
-                <td class="py-2.5 px-3 font-mono text-slate-700 text-xs">${p.partCode || '-'}</td>
-                <td class="py-2.5 px-3 font-mono text-slate-600">${p.pipCode || 'N/A'}</td>
-                <td class="py-2.5 px-3 text-slate-700 font-semibold">${p.market}</td>
-                <td class="py-2.5 px-3 text-center">${methodBadge}</td>
-                <td class="py-2.5 px-3 text-xs ${remarkColor}">${p.kyleRemarks || 'Consistent Volume'}</td>
-                <td class="py-2.5 px-3 text-center">
+                <td class="py-2.5 px-3 font-mono text-slate-700 text-xs whitespace-nowrap">${p.partCode || '-'}</td>
+                <td class="py-2.5 px-3 font-mono text-slate-600 whitespace-nowrap">${p.pipCode || 'N/A'}</td>
+                <td class="py-2.5 px-3 text-slate-700 font-semibold whitespace-nowrap">${p.market}</td>
+                <td class="py-2.5 px-3 text-center whitespace-nowrap">${methodBadge}</td>
+                <td class="py-2.5 px-3 text-xs ${remarkColor} whitespace-nowrap">${p.kyleRemarks || 'Consistent Volume'}</td>
+                <td class="py-2.5 px-3 text-center whitespace-nowrap">
                   <div class="inline-flex items-center border border-slate-300 rounded bg-white shadow-2xs">
                     <button onclick="adjustKyleForecast('${p.id}', -50)" class="px-1.5 py-0.5 text-slate-500 hover:bg-slate-100 hover:text-slate-800 font-bold border-r border-slate-200">−</button>
                     <input type="number" step="50" min="0" value="${p.nov2026Forecast}" onchange="setKyleForecastDirect('${p.id}', this.value)" class="w-16 text-center font-mono font-bold text-slate-900 text-xs focus:outline-none bg-transparent">
                     <button onclick="adjustKyleForecast('${p.id}', 50)" class="px-1.5 py-0.5 text-slate-500 hover:bg-slate-100 hover:text-slate-800 font-bold border-l border-slate-200">+</button>
                   </div>
                 </td>
-                <td class="py-2.5 px-3 text-right font-mono text-slate-400">${p.prevForecastNov.toLocaleString()}</td>
-                <td class="py-2.5 px-3 text-right font-mono">${varTag}</td>
-                <td class="py-2.5 px-3 text-right font-mono text-slate-600">${p.dec2026Forecast.toLocaleString()}</td>
-                <td class="py-2.5 px-3 text-right font-mono text-slate-600">${p.jan2027Forecast.toLocaleString()}</td>
-                <td class="py-2.5 px-3 text-right font-mono text-slate-600">${p.feb2027Forecast.toLocaleString()}</td>
-                <td class="py-2.5 px-3 text-center">
+                <td class="py-2.5 px-3 text-right font-mono text-slate-400 whitespace-nowrap">${p.prevForecastNov.toLocaleString()}</td>
+                <td class="py-2.5 px-3 text-right font-mono whitespace-nowrap">${varTag}</td>
+                <td class="py-2.5 px-3 text-right font-mono text-slate-600 whitespace-nowrap">${p.dec2026Forecast.toLocaleString()}</td>
+                <td class="py-2.5 px-3 text-right font-mono text-slate-600 whitespace-nowrap">${p.jan2027Forecast.toLocaleString()}</td>
+                <td class="py-2.5 px-3 text-right font-mono text-slate-600 whitespace-nowrap">${p.feb2027Forecast.toLocaleString()}</td>
+                <td class="py-2.5 px-3 text-right font-mono font-semibold text-slate-800 bg-blue-50/20 whitespace-nowrap">${fmtLicQty(p.invoicedQty)}</td>
+                <td class="py-2.5 px-3 text-right font-mono text-slate-700 bg-blue-50/20 whitespace-nowrap">${fmtLicNum(p.saleUnitPrice, 2)}</td>
+                <td class="py-2.5 px-3 text-right font-mono text-slate-800 bg-blue-50/20 whitespace-nowrap">${fmtLicNum(p.netCurrAmount, 2)}</td>
+                <td class="py-2.5 px-3 text-right font-mono font-semibold text-emerald-700 bg-blue-50/20 whitespace-nowrap">${fmtLicNum(p.netDomAmount, 2)}</td>
+                <td class="py-2.5 px-3 text-center bg-blue-50/20 whitespace-nowrap">${curHtml}</td>
+                <td class="py-2.5 px-3 text-right font-mono text-slate-600 bg-blue-50/20 whitespace-nowrap">${fmtLicNum(p.unitCost, 2)}</td>
+                <td class="py-2.5 px-3 text-right font-mono text-slate-700 bg-blue-50/20 whitespace-nowrap">${fmtLicNum(p.totalCost, 2)}</td>
+                <td class="py-2.5 px-3 bg-blue-50/20 whitespace-nowrap">${poHtml}</td>
+                <td class="py-2.5 px-3 text-center whitespace-nowrap">
                   <button onclick="openDrawer('${p.id}')" class="text-blue-600 hover:text-blue-800 font-semibold text-[11px]">
                     Inspect
                   </button>
@@ -3909,9 +3970,7 @@
     }
 
     function syncSalesReportToForecast() {
-      const m6 = (state.salesReport.months && state.salesReport.months.length >= 6)
-        ? state.salesReport.months.slice(-6)
-        : ['2026.07', '2026.08', '2026.09', '2026.10', '2026.11', '2026.12'];
+      const m6 = ['2026.06', '2026.07', '2026.08', '2026.09', '2026.10', '2026.11'];
       const qtyByPip = {};
 
       (state.salesReport.products || []).forEach(sp => {
@@ -4010,9 +4069,10 @@
         });
         downloadBlob(csv, "Khiloni_Production_Plan.csv", "text/csv");
       } else {
-        let csv = "Product Name,Part Code,PIP Code,Market,Source,Forecasting Method,Velocity Remarks,Nov 2026 Forecast,Previous Forecast,Variance Units,Dec 2026,Jan 2027,Feb 2027\n";
+        let csv = "Product Name,Part Code,PIP Code,Market,Source,Forecasting Method,Velocity Remarks,Nov 2026 Forecast,Previous Forecast,Variance Units,Dec 2026,Jan 2027,Feb 2027,INVOICED_QTY,SALE_UNIT_PRICE,NET_CURR_AMOUNT,NET_DOM_AMOUNT,CURRENCY,UNIT_COST,TOTAL_COST,CUSTOMER_PO_NO\n";
         state.products.forEach(p => {
-          csv += `"${p.name}", "${p.partCode || ''}", "${p.pipCode || ''}", "${p.market}", "${p.isInHouse ? 'In-House' : p.cmo}", "${p.kyleMethod}M Moving Avg", "${p.kyleRemarks || ''}", ${p.nov2026Forecast},${p.prevForecastNov},${p.varianceUnits},${p.dec2026Forecast},${p.jan2027Forecast},${p.feb2027Forecast} \n`;
+          const nOrBlank = (v) => (v === null || v === undefined) ? '' : v;
+          csv += `"${p.name}","${p.partCode || ''}","${p.pipCode || ''}","${p.market}","${p.isInHouse ? 'In-House' : p.cmo}","${p.kyleMethod}M Moving Avg","${p.kyleRemarks || ''}",${p.nov2026Forecast},${p.prevForecastNov},${p.varianceUnits},${p.dec2026Forecast},${p.jan2027Forecast},${p.feb2027Forecast},${nOrBlank(p.invoicedQty)},${nOrBlank(p.saleUnitPrice)},${nOrBlank(p.netCurrAmount)},${nOrBlank(p.netDomAmount)},"${p.currency || ''}",${nOrBlank(p.unitCost)},${nOrBlank(p.totalCost)},"${p.customerPoStr || ''}"\n`;
         });
         downloadBlob(csv, "Kyle_Commercial_Sales_Forecast.csv", "text/csv");
       }
