@@ -1620,17 +1620,17 @@
               </th>
               <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap">Prev Forecast</th>
               <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap">Variance</th>
-              <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap bg-blue-50/70 text-blue-900">INVOICED_QTY</th>
-              <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap bg-blue-50/70 text-blue-900">SALE_UNIT_PRICE</th>
-              <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap bg-blue-50/70 text-blue-900">NET_CURR_AMOUNT</th>
-              <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap bg-blue-50/70 text-blue-900">NET_DOM_AMOUNT</th>
-              <th class="py-2.5 px-3 font-semibold text-center whitespace-nowrap bg-blue-50/70 text-blue-900">CURRENCY</th>
-              <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap bg-blue-50/70 text-blue-900">UNIT_COST</th>
-              <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap bg-blue-50/70 text-blue-900">TOTAL_COST</th>
-              <th class="py-2.5 px-3 font-semibold whitespace-nowrap bg-blue-50/70 text-blue-900">CUSTOMER_PO_NO</th>
-              <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap bg-slate-100/80 text-slate-700" title="Actual units sold in Sep 2026">Sep '26</th>
-              <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap bg-slate-100/80 text-slate-700" title="Actual units sold in Oct 2026">Oct '26</th>
-              <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap bg-slate-100/80 text-slate-700" title="Actual units sold in Nov 2026">Nov '26</th>
+              <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap">INVOICED_QTY</th>
+              <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap">SALE_UNIT_PRICE</th>
+              <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap">NET_CURR_AMOUNT</th>
+              <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap">NET_DOM_AMOUNT</th>
+              <th class="py-2.5 px-3 font-semibold text-center whitespace-nowrap">CURRENCY</th>
+              <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap">UNIT_COST</th>
+              <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap">TOTAL_COST</th>
+              <th class="py-2.5 px-3 font-semibold whitespace-nowrap">CUSTOMER_PO_NO</th>
+              <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap" title="Actual units sold in Sep 2026">Sep '26</th>
+              <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap" title="Actual units sold in Oct 2026">Oct '26</th>
+              <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap" title="Actual units sold in Nov 2026">Nov '26</th>
               <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap">Dec '26</th>
               <th class="py-2.5 px-3 font-semibold text-center whitespace-nowrap">Action</th>
             </tr>
@@ -1713,17 +1713,17 @@
                 </td>
                 <td class="py-2.5 px-3 text-right font-mono text-slate-400 whitespace-nowrap">${p.prevForecastNov.toLocaleString()}</td>
                 <td class="py-2.5 px-3 text-right font-mono whitespace-nowrap">${varTag}</td>
-                <td class="py-2.5 px-3 text-right font-mono font-semibold text-slate-800 bg-blue-50/20 whitespace-nowrap">${fmtLicQty(p.invoicedQty)}</td>
-                <td class="py-2.5 px-3 text-right font-mono text-slate-700 bg-blue-50/20 whitespace-nowrap">${fmtLicNum(p.saleUnitPrice, 2)}</td>
-                <td class="py-2.5 px-3 text-right font-mono text-slate-800 bg-blue-50/20 whitespace-nowrap">${fmtLicNum(p.netCurrAmount, 2)}</td>
-                <td class="py-2.5 px-3 text-right font-mono font-semibold text-emerald-700 bg-blue-50/20 whitespace-nowrap">${fmtLicNum(p.netDomAmount, 2)}</td>
-                <td class="py-2.5 px-3 text-center bg-blue-50/20 whitespace-nowrap">${curHtml}</td>
-                <td class="py-2.5 px-3 text-right font-mono text-slate-600 bg-blue-50/20 whitespace-nowrap">${fmtLicNum(p.unitCost, 2)}</td>
-                <td class="py-2.5 px-3 text-right font-mono text-slate-700 bg-blue-50/20 whitespace-nowrap">${fmtLicNum(p.totalCost, 2)}</td>
-                <td class="py-2.5 px-3 bg-blue-50/20 whitespace-nowrap">${poHtml}</td>
-                <td class="py-2.5 px-3 text-right font-mono text-slate-600 bg-slate-50/70 whitespace-nowrap">${fmtLicQty(p.sep26Qty)}</td>
-                <td class="py-2.5 px-3 text-right font-mono text-slate-600 bg-slate-50/70 whitespace-nowrap">${fmtLicQty(p.oct26Qty)}</td>
-                <td class="py-2.5 px-3 text-right font-mono text-slate-600 bg-slate-50/70 whitespace-nowrap">${fmtLicQty(p.nov26Qty)}</td>
+                <td class="py-2.5 px-3 text-right font-mono text-slate-600 whitespace-nowrap">${fmtLicQty(p.invoicedQty)}</td>
+                <td class="py-2.5 px-3 text-right font-mono text-slate-600 whitespace-nowrap">${fmtLicNum(p.saleUnitPrice, 2)}</td>
+                <td class="py-2.5 px-3 text-right font-mono text-slate-600 whitespace-nowrap">${fmtLicNum(p.netCurrAmount, 2)}</td>
+                <td class="py-2.5 px-3 text-right font-mono text-slate-600 whitespace-nowrap">${fmtLicNum(p.netDomAmount, 2)}</td>
+                <td class="py-2.5 px-3 text-center whitespace-nowrap">${curHtml}</td>
+                <td class="py-2.5 px-3 text-right font-mono text-slate-600 whitespace-nowrap">${fmtLicNum(p.unitCost, 2)}</td>
+                <td class="py-2.5 px-3 text-right font-mono text-slate-600 whitespace-nowrap">${fmtLicNum(p.totalCost, 2)}</td>
+                <td class="py-2.5 px-3 whitespace-nowrap">${poHtml}</td>
+                <td class="py-2.5 px-3 text-right font-mono text-slate-600 whitespace-nowrap">${fmtLicQty(p.sep26Qty)}</td>
+                <td class="py-2.5 px-3 text-right font-mono text-slate-600 whitespace-nowrap">${fmtLicQty(p.oct26Qty)}</td>
+                <td class="py-2.5 px-3 text-right font-mono text-slate-600 whitespace-nowrap">${fmtLicQty(p.nov26Qty)}</td>
                 <td class="py-2.5 px-3 text-right font-mono text-slate-600 whitespace-nowrap">${p.dec2026Forecast.toLocaleString()}</td>
                 <td class="py-2.5 px-3 text-center whitespace-nowrap">
                   <button onclick="openDrawer('${p.id}')" class="text-blue-600 hover:text-blue-800 font-semibold text-[11px]">
