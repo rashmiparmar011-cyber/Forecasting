@@ -1694,21 +1694,16 @@
         computeGridFilterOptions('khiloni');
         thead.innerHTML = `
           <tr>
-            ${renderGridHeaderFilter('khiloni', 'name', 'Product Name', 'py-2.5 px-4 font-semibold whitespace-nowrap')}
-            ${renderGridHeaderFilter('khiloni', 'partCode', 'Part Code', 'py-2.5 px-3 font-semibold whitespace-nowrap')}
-            ${renderGridHeaderFilter('khiloni', 'pipCode', 'PIP Code', 'py-2.5 px-3 font-semibold whitespace-nowrap')}
-            ${renderGridHeaderFilter('khiloni', 'site', 'Site', 'py-2.5 px-3 font-semibold whitespace-nowrap')}
+            <th class="py-2.5 px-4 font-semibold whitespace-nowrap">Product Name</th>
+            <th class="py-2.5 px-3 font-semibold whitespace-nowrap">Part Code</th>
+            <th class="py-2.5 px-3 font-semibold whitespace-nowrap">PIP Code</th>
+            <th class="py-2.5 px-3 font-semibold whitespace-nowrap">Site</th>
             <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap">Batch Size</th>
             <th class="py-2.5 px-3 font-semibold text-center whitespace-nowrap">Shelf Life Months</th>
             <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap">Stock On Hand</th>
             <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap">Monthly Demand</th>
-            <th class="py-2.5 px-3 font-semibold text-center whitespace-nowrap">
-              <span>Current MOS</span>
-              <button onclick="openGuideModal('production')" class="inline-flex items-center text-slate-400 hover:text-blue-600 ml-1 align-middle" title="Guide: How Months of Stock is calculated">
-                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-              </button>
-            </th>
-            ${renderGridHeaderFilter('khiloni', 'planStatus', 'Status', 'py-2.5 px-3 font-semibold whitespace-nowrap')}
+            <th class="py-2.5 px-3 font-semibold text-center whitespace-nowrap">Current MOS</th>
+            <th class="py-2.5 px-3 font-semibold whitespace-nowrap">Status</th>
             <th class="py-2.5 px-3 font-semibold text-center whitespace-nowrap">
               <span>Batch Schedulers</span>
               <button onclick="openGuideModal('production')" class="inline-flex items-center text-slate-400 hover:text-blue-600 ml-1 align-middle" title="Guide: How vessel batch scheduling works">
@@ -1727,17 +1722,11 @@
         const selStockStatus = getGridFilterSelectedSet('khiloni', 'stockStatus');
         const selPlanStatus = getGridFilterSelectedSet('khiloni', 'planStatus');
         const selSite = getGridFilterSelectedSet('khiloni', 'site');
-        const selProdName = getGridFilterSelectedSet('khiloni', 'name');
-        const selPartCode = getGridFilterSelectedSet('khiloni', 'partCode');
-        const selPipCode = getGridFilterSelectedSet('khiloni', 'pipCode');
 
         const filtered = state.products.filter(p => {
           const siteLabel = p.isInHouse ? 'In-House' : (p.cmo || '');
           if (selSite !== null && !selSite.has(siteLabel)) return false;
           if (selPlanStatus !== null && !selPlanStatus.has(p.planStatus)) return false;
-          if (selProdName !== null && !selProdName.has(String(p.name || '').trim())) return false;
-          if (selPartCode !== null && !selPartCode.has(String(p.partCode || '').trim())) return false;
-          if (selPipCode !== null && !selPipCode.has(String(p.pipCode || '').trim())) return false;
 
           const demand = p.dec2026Forecast > 0 ? p.dec2026Forecast : 1;
           const mos = p.stockOnHand / demand;
