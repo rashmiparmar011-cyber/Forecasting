@@ -1592,7 +1592,6 @@
       } else {
         container.innerHTML = `
           ${renderGridFilterChip('kyle', 'method', 'Forecast Method', opts.method)}
-          ${renderGridFilterChip('kyle', 'priority', 'Priority', opts.priority)}
           ${renderGridFilterChip('kyle', 'market', 'Market', opts.market)}
           ${hasActiveGridFilter('kyle') ? `<button onclick="resetAllGridFilters('kyle')" class="px-2 py-1 text-[10px] font-semibold rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700">Reset Filters</button>` : ''}
           <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/80">
@@ -1905,12 +1904,10 @@
             </tr>
           `;
 
-          const selPrio = getGridFilterSelectedSet('kyle', 'priority');
           const selMkt = getGridFilterSelectedSet('kyle', 'market');
           const selMethod = getGridFilterSelectedSet('kyle', 'method');
 
           const filtered = state.products.filter(p => {
-            if (selPrio !== null && !selPrio.has(String(p.priority || '').trim())) return false;
             if (selMkt !== null && !selMkt.has(String(p.market || '').trim())) return false;
             if (selMethod !== null && !selMethod.has(String(p.kyleMethod || '').trim())) return false;
 
