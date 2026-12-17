@@ -1128,7 +1128,7 @@
           filters: ['site', 'category'],
           filterValues: { site: 'ALL', category: 'ALL', market: 'ALL', month: 'ALL', product: 'ALL', partNo: 'ALL', pipCode: 'ALL' },
           columns: ['month'],
-          rows: ['product'],
+          rows: ['product', 'partNo', 'pipCode'],
           values: ['rev']
         };
       }
@@ -1137,7 +1137,7 @@
           filters: ['month', 'site', 'category'],
           filterValues: { month: '2026.11', site: 'ALL', category: 'ALL', customer: 'ALL', branch: 'ALL', market: 'ALL', product: 'ALL', partNo: 'ALL', pipCode: 'ALL', date: 'ALL', orderNo: 'ALL', invoice: 'ALL' },
           columns: [],
-          rows: ['customer', 'product'],
+          rows: ['date', 'orderNo', 'customer', 'product'],
           values: ['qty', 'rev', 'margin']
         };
       }
@@ -2238,6 +2238,7 @@
         ],
         metricKeys: ['rev', 'qty', 'tcogs', 'margin'],
         presets: [
+          { id: 'all_columns', label: 'All Columns', rows: ['customer', 'product', 'partNo', 'pipCode', 'site', 'category'], columns: [], keepFilters: ['month'] },
           { id: 'customer_product', label: 'Customer × Product', rows: ['customer'], columns: ['product'], keepFilters: ['month'] },
           { id: 'customer_month', label: 'Customer × Month', rows: ['customer'], columns: ['month'], keepFilters: [] },
           { id: 'product_month', label: 'Product × Month', rows: ['product'], columns: ['month'], keepFilters: [] }
@@ -2256,7 +2257,8 @@
         ],
         metricKeys: ['rev', 'qty', 'tcogs', 'margin'],
         presets: [
-          { id: 'ps_prod_month', label: 'Product × Month', rows: ['product'], columns: ['month'], keepFilters: ['site', 'category'] },
+          { id: 'ps_all_cols', label: 'All Columns', rows: ['product', 'partNo', 'pipCode', 'site', 'category', 'market'], columns: [], keepFilters: ['month'] },
+          { id: 'ps_prod_month', label: 'Product × Month', rows: ['product', 'partNo', 'pipCode'], columns: ['month'], keepFilters: ['site', 'category'] },
           { id: 'ps_pip_month', label: 'PIP × Month', rows: ['pipCode', 'product'], columns: ['month'], keepFilters: ['site', 'category'] },
           { id: 'ps_site_cat', label: 'Site × Channel', rows: ['site'], columns: ['category'], keepFilters: ['month'] }
         ]
@@ -2279,6 +2281,7 @@
         ],
         metricKeys: ['qty', 'rev', 'tcogs', 'margin', 'count'],
         presets: [
+          { id: 'tx_all_cols', label: 'All Columns', rows: ['date', 'orderNo', 'customer', 'site', 'category', 'partNo', 'pipCode', 'product'], columns: [], keepFilters: ['month'] },
           { id: 'tx_cust_prod', label: 'Customer × Product', rows: ['customer', 'product'], columns: [], keepFilters: ['month', 'site', 'category'] },
           { id: 'tx_order_prod', label: 'Order × Product', rows: ['orderNo', 'invoice', 'product'], columns: [], keepFilters: ['month', 'site'] },
           { id: 'tx_date_cust', label: 'Date × Customer', rows: ['date'], columns: ['customer'], keepFilters: ['month'] }
@@ -2319,10 +2322,7 @@
     }
 
     function ensureAtLeastOneRow(cfg, schema) {
-      if (cfg.rows.length === 0) {
-        const fallback = schema.fields.find(f => !cfg.columns.includes(f.key) && !cfg.filters.includes(f.key));
-        cfg.rows.push(fallback ? fallback.key : schema.fallbackRow);
-      }
+      // Allow empty rows when Columns or Values are active so fields/values toggle freely as columns
     }
 
     function onPivotDrop(ev, area) {
@@ -2368,20 +2368,14 @@
     }
 
     function togglePivotField(fieldKey, checked) {
-      const schema = getActivePivotSchema();
       const cfg = getActivePivotConfig();
       if (checked) {
         if (cfg.rows.includes(fieldKey) || cfg.columns.includes(fieldKey) || cfg.filters.includes(fieldKey)) return;
-        if (cfg.columns.length === 0 && (fieldKey === 'month' || fieldKey === 'category' || fieldKey === 'product')) {
-          cfg.columns.push(fieldKey);
-        } else {
-          cfg.rows.push(fieldKey);
-        }
+        cfg.rows.push(fieldKey);
       } else {
         cfg.filters = cfg.filters.filter(f => f !== fieldKey);
         cfg.columns = cfg.columns.filter(f => f !== fieldKey);
         cfg.rows = cfg.rows.filter(f => f !== fieldKey);
-        ensureAtLeastOneRow(cfg, schema);
       }
       renderPivotReport(getGlobalSearchTerm());
     }
@@ -2414,7 +2408,6 @@
 
     function removePivotRow(fieldKey) {
       const cfg = getActivePivotConfig();
-      if (cfg.rows.length <= 1) return;
       cfg.rows = cfg.rows.filter(f => f !== fieldKey);
       renderPivotReport(getGlobalSearchTerm());
     }
@@ -2429,7 +2422,6 @@
 
     function removePivotValueMetric(mk) {
       const cfg = getActivePivotConfig();
-      if (cfg.values.length <= 1) return;
       cfg.values = cfg.values.filter(v => v !== mk);
       renderPivotReport(getGlobalSearchTerm());
     }
@@ -2520,10 +2512,9 @@
       const subView = PIVOT_SCHEMAS[state.salesSubView] ? state.salesSubView : 'pivot_report';
       const schema = getActivePivotSchema();
       const cfg = getActivePivotConfig();
-      const rowFields = cfg.rows.length ? cfg.rows : [schema.fallbackRow];
+      const rowFields = cfg.rows || [];
       const colFields = cfg.columns || [];
-      const activeMetrics = cfg.values.length ? cfg.values.filter(mk => schema.metricKeys.includes(mk)) : [schema.metricKeys[0]];
-      if (activeMetrics.length === 0) activeMetrics.push(schema.metricKeys[0]);
+      const activeMetrics = cfg.values.filter(mk => schema.metricKeys.includes(mk));
 
       const matrix = {};
       const rowTotals = {};
@@ -2545,11 +2536,11 @@
           if (fVal !== 'ALL' && getValFn(fk) !== fVal) return;
         }
 
-        const rKey = rowFields.map(fk => getValFn(fk) || '(Blank)').join(PIVOT_SEP);
+        const rKey = rowFields.length === 0 ? '__TOTAL__' : rowFields.map(fk => getValFn(fk) || '(Blank)').join(PIVOT_SEP);
         const cKey = colFields.length === 0 ? '__ALL__' : colFields.map(fk => getValFn(fk) || '(Blank)').join(PIVOT_SEP);
 
         if (search) {
-          const rHit = formatCompositeLabel(rowFields, rKey, ' ').toLowerCase().includes(search);
+          const rHit = rowFields.length > 0 && formatCompositeLabel(rowFields, rKey, ' ').toLowerCase().includes(search);
           const cHit = colFields.length > 0 && formatCompositeLabel(colFields, cKey, ' ').toLowerCase().includes(search);
           const sHit = searchVals.some(sv => sv && sv.toLowerCase().includes(search));
           if (!rHit && !cHit && !sHit) return;
@@ -2648,17 +2639,23 @@
         }
       }
 
-      const rowKeys = Object.keys(rowTotals).filter(k => bucketSumAbs(rowTotals[k], activeMetrics) > 0.001);
+      const rowKeys = (activeMetrics.length === 0
+        ? Object.keys(rowTotals)
+        : Object.keys(rowTotals).filter(k => bucketSumAbs(rowTotals[k], activeMetrics) > 0.001));
       rowKeys.sort((a, b) => a.localeCompare(b));
 
       const primaryMetric = activeMetrics[0] || schema.metricKeys[0];
       let colKeys = [];
       if (colFields.length > 0) {
-        colKeys = Object.keys(colTotals).filter(k => bucketSumAbs(colTotals[k], activeMetrics) > 0.001);
+        colKeys = activeMetrics.length === 0
+          ? Object.keys(colTotals)
+          : Object.keys(colTotals).filter(k => bucketSumAbs(colTotals[k], activeMetrics) > 0.001);
         if (colFields[0] === 'month' || colFields[0] === 'date') {
           colKeys.sort((a, b) => a.localeCompare(b));
-        } else {
+        } else if (activeMetrics.length > 0) {
           colKeys.sort((a, b) => (colTotals[b][primaryMetric] || 0) - (colTotals[a][primaryMetric] || 0));
+        } else {
+          colKeys.sort((a, b) => a.localeCompare(b));
         }
       }
 
@@ -2676,10 +2673,9 @@
     function renderPivotReport(search) {
       const schema = getActivePivotSchema();
       const cfg = getActivePivotConfig();
-      const rowFields = cfg.rows.length ? cfg.rows : [schema.fallbackRow];
+      const rowFields = cfg.rows || [];
       const colFields = cfg.columns || [];
-      const activeMetrics = cfg.values.length ? cfg.values.filter(mk => schema.metricKeys.includes(mk)) : [schema.metricKeys[0]];
-      if (activeMetrics.length === 0) activeMetrics.push(schema.metricKeys[0]);
+      const activeMetrics = cfg.values.filter(mk => schema.metricKeys.includes(mk));
 
       const { rowKeys, colKeys, matrix, rowTotals, colTotals, grandTotal, filterOptions } = buildPivotMatrix(search);
 
@@ -2737,14 +2733,14 @@
       }
 
       const cardHeader = document.getElementById('pivotCardHeader');
-      const rowFieldLabel = rowFields.map(fk => getFieldLabel(schema, fk)).join(' › ');
-      const colFieldLabel = colFields.length === 0 ? 'Metrics' : colFields.map(fk => getFieldLabel(schema, fk)).join(' › ');
+      const rowFieldLabel = rowFields.length ? rowFields.map(fk => getFieldLabel(schema, fk)).join(', ') : 'Summary';
+      const colFieldLabel = colFields.length === 0 ? (activeMetrics.length ? 'Selected Columns' : 'Dimension Columns') : colFields.map(fk => getFieldLabel(schema, fk)).join(' › ');
       if (cardHeader) {
         cardHeader.innerHTML = `
           <div class="flex flex-wrap items-center gap-2">
             ${activeMetrics.map(mk => `<span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-blue-50 text-blue-700 border border-blue-200/80">${(PIVOT_METRICS[mk] || {}).label}</span>`).join('')}
-            <span class="text-xs font-semibold text-slate-700">${rowFieldLabel} <span class="text-slate-400">by</span> ${colFieldLabel}</span>
-            <span class="text-[11px] text-slate-400 font-mono">(${rowKeys.length} rows${colFields.length === 0 ? '' : ` × ${colKeys.length} cols`})</span>
+            <span class="text-xs font-semibold text-slate-700">${rowFieldLabel} <span class="text-slate-400">•</span> ${colFieldLabel}</span>
+            <span class="text-[11px] text-slate-400 font-mono">(${rowKeys.length} rows${colFields.length === 0 ? ` × ${rowFields.length + activeMetrics.length} cols` : ` × ${colKeys.length} cols`})</span>
           </div>
           <div class="flex flex-wrap items-center gap-2">
             ${activeMetrics.map(mk => `
@@ -2759,126 +2755,150 @@
 
       const tableEl = document.getElementById('pivotTableEl');
       if (tableEl) {
+        const hasCols = colFields.length > 0 && activeMetrics.length > 0;
         const multiMetric = activeMetrics.length > 1;
-        const hasCols = colFields.length > 0;
         const singleStickyRight = hasCols && !multiMetric;
+        const leadCount = rowFields.length > 0 ? rowFields.length : 1;
 
-        let theadHtml = '<thead>';
-        if (!hasCols) {
-          theadHtml += `
-            <tr class="bg-slate-50 text-slate-600 text-[11px] border-b border-slate-200">
-              <th class="py-2.5 px-3.5 text-left font-bold text-slate-800 sticky top-0 left-0 bg-slate-50 z-30 border-r border-slate-200 min-w-[200px] whitespace-nowrap shadow-[2px_0_6px_-4px_rgba(15,23,42,0.12)]">
-                ${rowFieldLabel}
-              </th>
-              ${activeMetrics.map(mk => `
-                <th class="py-2.5 px-3.5 text-right font-bold text-slate-800 sticky top-0 bg-slate-50 z-20 border-r border-slate-100 whitespace-nowrap">${(PIVOT_METRICS[mk] || {}).label}</th>
-              `).join('')}
-            </tr>
-          `;
-        } else if (!multiMetric) {
-          theadHtml += `
-            <tr class="bg-slate-50 text-slate-600 text-[11px] border-b border-slate-200">
-              <th class="py-2.5 px-3.5 text-left font-bold text-slate-800 sticky top-0 left-0 bg-slate-50 z-30 border-r border-slate-200 min-w-[200px] whitespace-nowrap shadow-[2px_0_6px_-4px_rgba(15,23,42,0.12)]">
-                ${rowFieldLabel}
-              </th>
-              ${colKeys.map(ck => {
-                const lbl = formatCompositeLabel(colFields, ck, ' · ');
-                return `
-                  <th class="py-2 px-3 text-right font-semibold sticky top-0 bg-slate-50 z-20 border-r border-slate-100 min-w-[115px] max-w-[155px] align-bottom" title="${lbl}">
-                    <div class="line-clamp-2 leading-tight text-slate-700">${lbl}</div>
-                  </th>
-                `;
-              }).join('')}
-              <th class="py-2.5 px-3.5 text-right font-extrabold text-slate-900 sticky top-0 right-0 bg-slate-100 z-30 border-l border-slate-200 whitespace-nowrap shadow-[-2px_0_6px_-4px_rgba(15,23,42,0.12)]">
-                Total
-              </th>
-            </tr>
-          `;
+        if (rowFields.length === 0 && !hasCols && activeMetrics.length === 0) {
+          tableEl.innerHTML = `<tbody><tr><td class="py-12 px-6 text-center text-slate-400 font-medium">Select any Field or Value checkbox in <strong>PivotTable Fields</strong> to display columns.</td></tr></tbody>`;
         } else {
-          theadHtml += `
-            <tr class="bg-slate-50 text-slate-700 text-[11px] border-b border-slate-200">
-              <th rowspan="2" class="py-2.5 px-3.5 text-left font-bold text-slate-800 sticky top-0 left-0 bg-slate-50 z-30 border-r border-slate-200 min-w-[200px] whitespace-nowrap shadow-[2px_0_6px_-4px_rgba(15,23,42,0.12)]">
-                ${rowFieldLabel}
-              </th>
-              ${colKeys.map(ck => {
-                const lbl = formatCompositeLabel(colFields, ck, ' · ');
-                return `
-                  <th colspan="${activeMetrics.length}" class="py-2 px-3 text-center font-bold sticky top-0 bg-slate-50 z-20 border-r border-slate-200" title="${lbl}">
-                    <div class="line-clamp-2 leading-tight text-slate-800">${lbl}</div>
-                  </th>
-                `;
-              }).join('')}
-              <th colspan="${activeMetrics.length}" class="py-2 px-3 text-center font-extrabold text-slate-900 sticky top-0 bg-slate-100 z-20 border-l border-slate-300 whitespace-nowrap">
-                Total
-              </th>
-            </tr>
-            <tr class="bg-slate-100/80 text-slate-600 text-[10px] border-b border-slate-200">
-              ${colKeys.map(() => activeMetrics.map(mk => `
-                <th class="py-1.5 px-2.5 text-right font-semibold border-r border-slate-200/70 whitespace-nowrap">${(PIVOT_METRICS[mk] || {}).short}</th>
-              `).join('')).join('')}
-              ${activeMetrics.map(mk => `
-                <th class="py-1.5 px-2.5 text-right font-bold text-slate-800 bg-slate-100 border-l border-slate-200 whitespace-nowrap">${(PIVOT_METRICS[mk] || {}).short}</th>
-              `).join('')}
-            </tr>
-          `;
-        }
-        theadHtml += '</thead>';
-
-        const totalDataCols = hasCols ? (colKeys.length + 1) * activeMetrics.length : activeMetrics.length;
-        let tbodyHtml = `<tbody class="divide-y divide-slate-100 bg-white">`;
-        if (rowKeys.length === 0) {
-          tbodyHtml += `<tr><td colspan="${totalDataCols + 1}" class="py-10 text-center text-slate-400 font-medium">No sales data matches the selected Pivot filters.</td></tr>`;
-        } else {
-          rowKeys.forEach((rk, idx) => {
-            const parts = rk.split(PIVOT_SEP).map((p, i) => formatPivotDimLabel(rowFields[i], p));
-            const rowDisplayHtml = parts.length > 1
-              ? parts.slice(0, -1).map(p => `<span class="text-slate-400 font-medium">${p}</span><span class="text-slate-300 mx-1">›</span>`).join('') + `<span class="font-semibold text-slate-900">${parts[parts.length - 1]}</span>`
-              : `<span class="font-semibold text-slate-900">${parts[0]}</span>`;
-            const rowBg = idx % 2 === 1 ? 'bg-slate-50/40' : 'bg-white';
-
-            let cellsHtml = '';
-            if (!hasCols) {
-              cellsHtml = activeMetrics.map(mk => `<td class="py-2 px-3.5 text-right font-mono tabular-nums font-semibold text-slate-800 border-r border-slate-100/80 whitespace-nowrap">${formatTotalVal((rowTotals[rk] && rowTotals[rk][mk]) || 0, mk)}</td>`).join('');
-            } else {
-              cellsHtml = colKeys.map(ck => activeMetrics.map(mk => {
-                const val = (matrix[rk] && matrix[rk][ck] && matrix[rk][ck][mk]) || 0;
-                return `<td class="py-2 px-3 text-right font-mono tabular-nums text-slate-700 border-r border-slate-100/80 whitespace-nowrap">${formatCellVal(val, mk)}</td>`;
-              }).join('')).join('');
-
-              cellsHtml += activeMetrics.map(mk => `
-                <td class="py-2 px-3.5 text-right font-mono tabular-nums font-bold text-slate-900 ${singleStickyRight ? 'sticky right-0 z-10 shadow-[-2px_0_6px_-4px_rgba(15,23,42,0.08)]' : ''} bg-slate-50/95 group-hover:bg-blue-50 border-l border-slate-200 whitespace-nowrap">${formatTotalVal((rowTotals[rk] && rowTotals[rk][mk]) || 0, mk)}</td>
-              `).join('');
+          const buildRowFieldHeaders = (rowSpanVal) => {
+            if (rowFields.length === 0) {
+              return `<th ${rowSpanVal > 1 ? `rowspan="${rowSpanVal}"` : ''} class="py-2.5 px-3.5 text-left font-bold text-slate-800 sticky top-0 left-0 bg-slate-50 z-30 border-r border-slate-200 min-w-[160px] whitespace-nowrap shadow-[2px_0_6px_-4px_rgba(15,23,42,0.12)]">Grand Total</th>`;
             }
+            return rowFields.map((fk, idx) => `
+              <th ${rowSpanVal > 1 ? `rowspan="${rowSpanVal}"` : ''} class="py-2.5 px-3.5 text-left font-bold text-slate-800 sticky top-0 ${idx === 0 ? 'left-0 z-30 shadow-[2px_0_6px_-4px_rgba(15,23,42,0.12)]' : 'z-20'} bg-slate-50 border-r border-slate-200 ${fk === 'product' || fk === 'customer' ? 'min-w-[190px]' : 'min-w-[100px]'} whitespace-nowrap">
+                ${getFieldLabel(schema, fk)}
+              </th>
+            `).join('');
+          };
 
-            tbodyHtml += `
-              <tr class="${rowBg} hover:bg-blue-50/40 transition-colors group">
-                <td class="py-2 px-3.5 sticky left-0 ${idx % 2 === 1 ? 'bg-slate-50' : 'bg-white'} group-hover:bg-blue-50/70 z-10 border-r border-slate-200 whitespace-nowrap shadow-[2px_0_6px_-4px_rgba(15,23,42,0.08)]">${rowDisplayHtml}</td>
-                ${cellsHtml}
+          let theadHtml = '<thead>';
+          if (!hasCols) {
+            theadHtml += `
+              <tr class="bg-slate-50 text-slate-600 text-[11px] border-b border-slate-200">
+                ${buildRowFieldHeaders(1)}
+                ${activeMetrics.map(mk => `
+                  <th class="py-2.5 px-3.5 text-right font-bold text-slate-800 sticky top-0 bg-slate-50 z-20 border-r border-slate-100 whitespace-nowrap">${(PIVOT_METRICS[mk] || {}).label}</th>
+                `).join('')}
               </tr>
             `;
-          });
-
-          let footCellsHtml = '';
-          if (!hasCols) {
-            footCellsHtml = activeMetrics.map(mk => `<td class="py-2.5 px-3.5 text-right font-mono tabular-nums text-emerald-300 sticky bottom-0 bg-slate-900 z-20 border-r border-slate-800 whitespace-nowrap">${formatTotalVal(grandTotal[mk], mk)}</td>`).join('');
+          } else if (!multiMetric) {
+            theadHtml += `
+              <tr class="bg-slate-50 text-slate-600 text-[11px] border-b border-slate-200">
+                ${buildRowFieldHeaders(1)}
+                ${colKeys.map(ck => {
+                  const lbl = formatCompositeLabel(colFields, ck, ' · ');
+                  return `
+                    <th class="py-2 px-3 text-right font-semibold sticky top-0 bg-slate-50 z-20 border-r border-slate-100 min-w-[110px] max-w-[155px] align-bottom" title="${lbl}">
+                      <div class="line-clamp-2 leading-tight text-slate-700">${lbl}</div>
+                    </th>
+                  `;
+                }).join('')}
+                <th class="py-2.5 px-3.5 text-right font-extrabold text-slate-900 sticky top-0 right-0 bg-slate-100 z-30 border-l border-slate-200 whitespace-nowrap shadow-[-2px_0_6px_-4px_rgba(15,23,42,0.12)]">
+                  Total
+                </th>
+              </tr>
+            `;
           } else {
-            footCellsHtml = colKeys.map(ck => activeMetrics.map(mk => `
-              <td class="py-2.5 px-3 text-right font-mono tabular-nums sticky bottom-0 bg-slate-900 z-20 border-r border-slate-800 whitespace-nowrap">${formatTotalVal((colTotals[ck] && colTotals[ck][mk]) || 0, mk)}</td>
-            `).join('')).join('');
-            footCellsHtml += activeMetrics.map(mk => `
-              <td class="py-2.5 px-3.5 text-right font-mono tabular-nums text-emerald-300 sticky bottom-0 ${singleStickyRight ? 'right-0 z-30' : 'z-20'} bg-slate-950 border-l border-slate-700 whitespace-nowrap">${formatTotalVal(grandTotal[mk], mk)}</td>
-            `).join('');
+            theadHtml += `
+              <tr class="bg-slate-50 text-slate-700 text-[11px] border-b border-slate-200">
+                ${buildRowFieldHeaders(2)}
+                ${colKeys.map(ck => {
+                  const lbl = formatCompositeLabel(colFields, ck, ' · ');
+                  return `
+                    <th colspan="${activeMetrics.length}" class="py-2 px-3 text-center font-bold sticky top-0 bg-slate-50 z-20 border-r border-slate-200" title="${lbl}">
+                      <div class="line-clamp-2 leading-tight text-slate-800">${lbl}</div>
+                    </th>
+                  `;
+                }).join('')}
+                <th colspan="${activeMetrics.length}" class="py-2 px-3 text-center font-extrabold text-slate-900 sticky top-0 bg-slate-100 z-20 border-l border-slate-300 whitespace-nowrap">
+                  Total
+                </th>
+              </tr>
+              <tr class="bg-slate-100/80 text-slate-600 text-[10px] border-b border-slate-200">
+                ${colKeys.map(() => activeMetrics.map(mk => `
+                  <th class="py-1.5 px-2.5 text-right font-semibold border-r border-slate-200/70 whitespace-nowrap">${(PIVOT_METRICS[mk] || {}).short}</th>
+                `).join('')).join('')}
+                ${activeMetrics.map(mk => `
+                  <th class="py-1.5 px-2.5 text-right font-bold text-slate-800 bg-slate-100 border-l border-slate-200 whitespace-nowrap">${(PIVOT_METRICS[mk] || {}).short}</th>
+                `).join('')}
+              </tr>
+            `;
           }
+          theadHtml += '</thead>';
 
-          tbodyHtml += `
-            <tr class="bg-slate-900 text-white font-bold">
-              <td class="py-2.5 px-3.5 sticky bottom-0 left-0 bg-slate-900 z-30 border-r border-slate-700 whitespace-nowrap">Total</td>
-              ${footCellsHtml}
-            </tr>
-          `;
+          const totalColsSpan = leadCount + (hasCols ? (colKeys.length + 1) * activeMetrics.length : activeMetrics.length);
+          let tbodyHtml = `<tbody class="divide-y divide-slate-100 bg-white">`;
+          if (rowKeys.length === 0) {
+            tbodyHtml += `<tr><td colspan="${totalColsSpan}" class="py-10 text-center text-slate-400 font-medium">No sales data matches the selected Pivot filters.</td></tr>`;
+          } else {
+            const monoFields = new Set(['partNo', 'pipCode', 'date', 'orderNo', 'invoice', 'month']);
+            rowKeys.forEach((rk, idx) => {
+              const rowBg = idx % 2 === 1 ? 'bg-slate-50/40' : 'bg-white';
+              const stickyCellBg = idx % 2 === 1 ? 'bg-slate-50' : 'bg-white';
+
+              let leadCellsHtml = '';
+              if (rowFields.length === 0) {
+                leadCellsHtml = `<td class="py-2 px-3.5 sticky left-0 ${stickyCellBg} group-hover:bg-blue-50/70 z-10 border-r border-slate-200 font-semibold text-slate-900 whitespace-nowrap shadow-[2px_0_6px_-4px_rgba(15,23,42,0.08)]">All Matching Records</td>`;
+              } else {
+                const parts = rk.split(PIVOT_SEP);
+                leadCellsHtml = parts.map((p, fIdx) => {
+                  const fk = rowFields[fIdx];
+                  const valLabel = formatPivotDimLabel(fk, p);
+                  const isMono = monoFields.has(fk) ? 'font-mono text-[11px] text-slate-700' : (fIdx === 0 ? 'font-semibold text-slate-900' : 'text-slate-700');
+                  const stickyCls = fIdx === 0 ? `sticky left-0 ${stickyCellBg} group-hover:bg-blue-50/70 z-10 shadow-[2px_0_6px_-4px_rgba(15,23,42,0.08)]` : '';
+                  return `<td class="py-2 px-3.5 ${stickyCls} border-r border-slate-100 whitespace-nowrap ${isMono}">${valLabel}</td>`;
+                }).join('');
+              }
+
+              let cellsHtml = '';
+              if (!hasCols) {
+                cellsHtml = activeMetrics.map(mk => `<td class="py-2 px-3.5 text-right font-mono tabular-nums font-semibold text-slate-800 border-r border-slate-100/80 whitespace-nowrap">${formatTotalVal((rowTotals[rk] && rowTotals[rk][mk]) || 0, mk)}</td>`).join('');
+              } else {
+                cellsHtml = colKeys.map(ck => activeMetrics.map(mk => {
+                  const val = (matrix[rk] && matrix[rk][ck] && matrix[rk][ck][mk]) || 0;
+                  return `<td class="py-2 px-3 text-right font-mono tabular-nums text-slate-700 border-r border-slate-100/80 whitespace-nowrap">${formatCellVal(val, mk)}</td>`;
+                }).join('')).join('');
+
+                cellsHtml += activeMetrics.map(mk => `
+                  <td class="py-2 px-3.5 text-right font-mono tabular-nums font-bold text-slate-900 ${singleStickyRight ? 'sticky right-0 z-10 shadow-[-2px_0_6px_-4px_rgba(15,23,42,0.08)]' : ''} bg-slate-50/95 group-hover:bg-blue-50 border-l border-slate-200 whitespace-nowrap">${formatTotalVal((rowTotals[rk] && rowTotals[rk][mk]) || 0, mk)}</td>
+                `).join('');
+              }
+
+              tbodyHtml += `
+                <tr class="${rowBg} hover:bg-blue-50/40 transition-colors group">
+                  ${leadCellsHtml}
+                  ${cellsHtml}
+                </tr>
+              `;
+            });
+
+            if (activeMetrics.length > 0 || rowKeys.length > 0) {
+              let footCellsHtml = '';
+              if (!hasCols) {
+                footCellsHtml = activeMetrics.map(mk => `<td class="py-2.5 px-3.5 text-right font-mono tabular-nums text-emerald-300 sticky bottom-0 bg-slate-900 z-20 border-r border-slate-800 whitespace-nowrap">${formatTotalVal(grandTotal[mk], mk)}</td>`).join('');
+              } else {
+                footCellsHtml = colKeys.map(ck => activeMetrics.map(mk => `
+                  <td class="py-2.5 px-3 text-right font-mono tabular-nums sticky bottom-0 bg-slate-900 z-20 border-r border-slate-800 whitespace-nowrap">${formatTotalVal((colTotals[ck] && colTotals[ck][mk]) || 0, mk)}</td>
+                `).join('')).join('');
+                footCellsHtml += activeMetrics.map(mk => `
+                  <td class="py-2.5 px-3.5 text-right font-mono tabular-nums text-emerald-300 sticky bottom-0 ${singleStickyRight ? 'right-0 z-30' : 'z-20'} bg-slate-950 border-l border-slate-700 whitespace-nowrap">${formatTotalVal(grandTotal[mk], mk)}</td>
+                `).join('');
+              }
+
+              tbodyHtml += `
+                <tr class="bg-slate-900 text-white font-bold">
+                  <td colspan="${leadCount}" class="py-2.5 px-3.5 sticky bottom-0 left-0 bg-slate-900 z-30 border-r border-slate-700 whitespace-nowrap">Total (${rowKeys.length} rows)</td>
+                  ${footCellsHtml}
+                </tr>
+              `;
+            }
+          }
+          tbodyHtml += `</tbody>`;
+          tableEl.innerHTML = theadHtml + tbodyHtml;
         }
-        tbodyHtml += `</tbody>`;
-        tableEl.innerHTML = theadHtml + tbodyHtml;
       }
 
       const checklistEl = document.getElementById('pivotFieldChecklist');
@@ -2912,12 +2932,11 @@
             <div class="px-2 text-[10px] font-bold uppercase tracking-wider text-emerald-700">Values (Multi-Select)</div>
             ${schema.metricKeys.map(mk => {
               const checked = activeMetrics.includes(mk);
-              const canUncheck = !checked || activeMetrics.length > 1;
               return `
                 <label draggable="true" ondragstart="onPivotDragStart(event, '__val_${mk}__')" class="flex items-center justify-between px-2.5 py-1 rounded-lg ${checked ? 'bg-emerald-50/70 border border-emerald-200/80' : 'hover:bg-slate-50 border border-transparent'} cursor-grab">
                   <span class="flex items-center gap-2">
                     <span class="text-emerald-400 text-[10px] leading-none">⋮⋮</span>
-                    <input type="checkbox" ${checked ? 'checked' : ''} ${!canUncheck ? 'disabled' : ''} onchange="togglePivotValueMetric('${mk}', this.checked)" class="rounded border-emerald-400 text-emerald-600 focus:ring-0">
+                    <input type="checkbox" ${checked ? 'checked' : ''} onchange="togglePivotValueMetric('${mk}', this.checked)" class="rounded border-emerald-400 text-emerald-600 focus:ring-0">
                     <span class="text-[11px] font-medium ${checked ? 'font-semibold text-emerald-950' : 'text-slate-700'}">${PIVOT_METRICS[mk].label}</span>
                   </span>
                   ${checked ? `<span class="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800">Σ Val</span>` : ''}
@@ -2974,7 +2993,7 @@
           return `
             <div class="flex items-center justify-between px-2 py-0.5 rounded bg-blue-50 border border-blue-200 text-[11px] font-semibold text-blue-900">
               <span>${fLabel}</span>
-              ${cfg.rows.length > 1 ? `<button onclick="removePivotRow('${fk}')" class="text-blue-400 hover:text-rose-600 font-bold leading-none ml-1">×</button>` : ''}
+              <button onclick="removePivotRow('${fk}')" class="text-blue-400 hover:text-rose-600 font-bold leading-none ml-1">×</button>
             </div>
           `;
         }).join('') + (addRowOpts.length > 0 ? `
@@ -2992,7 +3011,7 @@
           return `
             <div class="flex items-center justify-between px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-[10.5px] font-semibold text-emerald-900">
               <span class="truncate" title="${PIVOT_METRICS[mk].label}">${PIVOT_METRICS[mk].label}</span>
-              ${activeMetrics.length > 1 ? `<button onclick="removePivotValueMetric('${mk}')" class="text-emerald-500 hover:text-rose-600 font-bold leading-none ml-1">×</button>` : ''}
+              <button onclick="removePivotValueMetric('${mk}')" class="text-emerald-500 hover:text-rose-600 font-bold leading-none ml-1">×</button>
             </div>
           `;
         }).join('') + (addValOpts.length > 0 ? `
@@ -3773,16 +3792,16 @@
       if (state.activeFolder === 'sales_report') {
         const schema = getActivePivotSchema();
         const cfg = getActivePivotConfig();
-        const rowFields = cfg.rows.length ? cfg.rows : [schema.fallbackRow];
+        const rowFields = cfg.rows || [];
         const colFields = cfg.columns || [];
-        const activeMetrics = cfg.values.length ? cfg.values.filter(mk => schema.metricKeys.includes(mk)) : [schema.metricKeys[0]];
-        if (activeMetrics.length === 0) activeMetrics.push(schema.metricKeys[0]);
+        const activeMetrics = cfg.values.filter(mk => schema.metricKeys.includes(mk));
+        const hasCols = colFields.length > 0 && activeMetrics.length > 0;
 
         const { rowKeys, colKeys, matrix, rowTotals, colTotals, grandTotal } = buildPivotMatrix(getGlobalSearchTerm());
-        const rowFieldLabel = rowFields.map(fk => getFieldLabel(schema, fk)).join(' / ');
+        const leadHeaders = rowFields.length ? rowFields.map(fk => `"${getFieldLabel(schema, fk)}"`) : ['"Summary"'];
 
         const headerCols = [];
-        if (colFields.length === 0) {
+        if (!hasCols) {
           activeMetrics.forEach(mk => headerCols.push(`"${(PIVOT_METRICS[mk] || {}).label}"`));
         } else {
           colKeys.forEach(ck => {
@@ -3795,27 +3814,30 @@
           activeMetrics.forEach(mk => headerCols.push(`"Total${activeMetrics.length > 1 ? ' - ' + (PIVOT_METRICS[mk] || {}).short : ''}"`));
         }
 
-        let csv = `"${rowFieldLabel}",${headerCols.join(',')}\n`;
+        let csv = `${leadHeaders.join(',')}${headerCols.length ? ',' + headerCols.join(',') : ''}\n`;
         rowKeys.forEach(rk => {
-          const rLabel = formatCompositeLabel(rowFields, rk, ' / ').replace(/"/g, '""');
+          const leadCells = rowFields.length === 0
+            ? ['"All Matching Records"']
+            : rk.split(PIVOT_SEP).map((p, i) => `"${formatPivotDimLabel(rowFields[i], p).replace(/"/g, '""')}"`);
           const vals = [];
-          if (colFields.length === 0) {
+          if (!hasCols) {
             activeMetrics.forEach(mk => vals.push(Number((rowTotals[rk] && rowTotals[rk][mk]) || 0).toFixed(2)));
           } else {
             colKeys.forEach(ck => activeMetrics.forEach(mk => vals.push(Number((matrix[rk] && matrix[rk][ck] && matrix[rk][ck][mk]) || 0).toFixed(2))));
             activeMetrics.forEach(mk => vals.push(Number((rowTotals[rk] && rowTotals[rk][mk]) || 0).toFixed(2)));
           }
-          csv += `"${rLabel}",${vals.join(',')}\n`;
+          csv += `${leadCells.join(',')}${vals.length ? ',' + vals.join(',') : ''}\n`;
         });
 
+        const totLead = rowFields.length <= 1 ? ['"Total"'] : ['"Total"', ...rowFields.slice(1).map(() => '""')];
         const totVals = [];
-        if (colFields.length === 0) {
+        if (!hasCols) {
           activeMetrics.forEach(mk => totVals.push(Number(grandTotal[mk] || 0).toFixed(2)));
         } else {
           colKeys.forEach(ck => activeMetrics.forEach(mk => totVals.push(Number((colTotals[ck] && colTotals[ck][mk]) || 0).toFixed(2))));
           activeMetrics.forEach(mk => totVals.push(Number(grandTotal[mk] || 0).toFixed(2)));
         }
-        csv += `"Total",${totVals.join(',')}\n`;
+        csv += `${totLead.join(',')}${totVals.length ? ',' + totVals.join(',') : ''}\n`;
         const fileMap = {
           pivot_report: 'Sales_Report_Pivot.csv',
           product_summary: 'Sales_Report_Product_Pivot.csv',
