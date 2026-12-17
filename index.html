@@ -294,7 +294,7 @@
         <!-- Left/Main Pivot Canvas -->
         <div class="flex-1 flex flex-col min-w-0 overflow-hidden p-4 gap-3">
           <!-- Top Pivot Filter & Preset Strip -->
-          <div id="pivotFilterBar" class="flex flex-wrap items-center justify-between gap-2.5 flex-shrink-0 text-xs">
+          <div id="pivotFilterBar" class="flex flex-wrap items-center justify-between gap-2.5 flex-shrink-0 text-xs relative z-40">
             <!-- Dynamically populated -->
           </div>
           <!-- Modern Rounded Pivot Card -->
@@ -2292,6 +2292,99 @@
     const PIVOT_FIELDS = PIVOT_SCHEMAS.pivot_report.fields;
     const PIVOT_SEP = '\x1f';
     let draggedPivotField = null;
+    let openPivotFilterKey = null;
+    let pivotFilterSearchMap = {};
+    let latestPivotFilterOptions = {};
+
+    document.addEventListener('click', (ev) => {
+      if (openPivotFilterKey && !ev.target.closest('[data-pivot-filter-root]')) {
+        openPivotFilterKey = null;
+        renderPivotReport(getGlobalSearchTerm());
+      }
+    });
+
+    function getPivotFilterSelectedSet(cfg, fk) {
+      const raw = cfg.filterValues ? cfg.filterValues[fk] : 'ALL';
+      if (!raw || raw === 'ALL') return null;
+      if (Array.isArray(raw)) return new Set(raw);
+      return new Set([raw]);
+    }
+
+    function formatPivotFilterSummary(fk, cfg, options) {
+      const selSet = getPivotFilterSelectedSet(cfg, fk);
+      if (selSet === null || (options.length > 0 && selSet.size >= options.length)) return '(All)';
+      if (selSet.size === 0) return 'None selected';
+      const first = options.find(o => selSet.has(o)) || [...selSet][0];
+      const firstLabel = formatPivotDimLabel(fk, first);
+      if (selSet.size === 1) return firstLabel;
+      return `${firstLabel} +${selSet.size - 1}`;
+    }
+
+    function togglePivotFilterDropdown(fk, ev) {
+      if (ev) ev.stopPropagation();
+      openPivotFilterKey = (openPivotFilterKey === fk) ? null : fk;
+      renderPivotReport(getGlobalSearchTerm());
+    }
+
+    function closePivotFilterDropdown(ev) {
+      if (ev) ev.stopPropagation();
+      if (openPivotFilterKey !== null) {
+        openPivotFilterKey = null;
+        renderPivotReport(getGlobalSearchTerm());
+      }
+    }
+
+    function filterPivotDropdownList(fk, term) {
+      pivotFilterSearchMap[fk] = term || '';
+      const q = (term || '').toLowerCase();
+      const listEl = document.getElementById(`pivotFilterList_${fk}`);
+      if (!listEl) return;
+      const items = listEl.querySelectorAll('[data-filter-opt]');
+      items.forEach(item => {
+        const txt = (item.getAttribute('data-label') || '').toLowerCase();
+        item.classList.toggle('hidden', q !== '' && !txt.includes(q));
+      });
+    }
+
+    function togglePivotFilterOption(fk, checkboxEl) {
+      const val = checkboxEl.getAttribute('data-val');
+      const checked = checkboxEl.checked;
+      const cfg = getActivePivotConfig();
+      const options = latestPivotFilterOptions[fk] || [];
+      const curSet = getPivotFilterSelectedSet(cfg, fk);
+      const nextSet = curSet === null ? new Set(options) : new Set(curSet);
+      if (checked) nextSet.add(val);
+      else nextSet.delete(val);
+
+      if (options.length > 0 && nextSet.size >= options.length) {
+        cfg.filterValues[fk] = 'ALL';
+      } else {
+        cfg.filterValues[fk] = [...nextSet];
+      }
+      renderPivotReport(getGlobalSearchTerm());
+    }
+
+    function onlyPivotFilterOption(fk, btnEl, ev) {
+      if (ev) { ev.preventDefault(); ev.stopPropagation(); }
+      const val = btnEl.getAttribute('data-val');
+      const cfg = getActivePivotConfig();
+      cfg.filterValues[fk] = [val];
+      renderPivotReport(getGlobalSearchTerm());
+    }
+
+    function selectAllPivotFilter(fk, ev) {
+      if (ev) ev.stopPropagation();
+      const cfg = getActivePivotConfig();
+      cfg.filterValues[fk] = 'ALL';
+      renderPivotReport(getGlobalSearchTerm());
+    }
+
+    function clearPivotFilter(fk, ev) {
+      if (ev) ev.stopPropagation();
+      const cfg = getActivePivotConfig();
+      cfg.filterValues[fk] = [];
+      renderPivotReport(getGlobalSearchTerm());
+    }
 
     function getActivePivotSchema() {
       return PIVOT_SCHEMAS[state.salesSubView] || PIVOT_SCHEMAS.pivot_report;
@@ -2532,8 +2625,8 @@
 
         for (let f = 0; f < cfg.filters.length; f++) {
           const fk = cfg.filters[f];
-          const fVal = cfg.filterValues[fk] || 'ALL';
-          if (fVal !== 'ALL' && getValFn(fk) !== fVal) return;
+          const selSet = getPivotFilterSelectedSet(cfg, fk);
+          if (selSet !== null && !selSet.has(getValFn(fk))) return;
         }
 
         const rKey = rowFields.length === 0 ? '__TOTAL__' : rowFields.map(fk => getValFn(fk) || '(Blank)').join(PIVOT_SEP);
@@ -2678,6 +2771,7 @@
       const activeMetrics = cfg.values.filter(mk => schema.metricKeys.includes(mk));
 
       const { rowKeys, colKeys, matrix, rowTotals, colTotals, grandTotal, filterOptions } = buildPivotMatrix(search);
+      latestPivotFilterOptions = filterOptions;
 
       const formatCellVal = (v, metricKey) => {
         if (!v || Math.abs(v) < 0.005) return '';
@@ -2689,6 +2783,7 @@
         return meta.isCurrency ? fmtGBP(v, 0) : Math.round(v).toLocaleString('en-GB');
       };
 
+      const escAttr = (s) => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
       const filterBar = document.getElementById('pivotFilterBar');
       if (filterBar) {
         const filterChips = cfg.filters.length === 0
@@ -2696,14 +2791,57 @@
           : cfg.filters.map(fk => {
               const fLabel = getFieldLabel(schema, fk);
               const options = filterOptions[fk] || [];
-              const curVal = cfg.filterValues[fk] || 'ALL';
+              const selSet = getPivotFilterSelectedSet(cfg, fk);
+              const isAll = selSet === null || (options.length > 0 && selSet.size >= options.length);
+              const selCount = isAll ? options.length : selSet.size;
+              const summaryText = formatPivotFilterSummary(fk, cfg, options);
+              const isOpen = openPivotFilterKey === fk;
+              const searchTerm = pivotFilterSearchMap[fk] || '';
+              const searchLower = searchTerm.toLowerCase();
+
               return `
-                <div class="inline-flex items-center border border-slate-200 rounded-lg overflow-hidden bg-white shadow-2xs">
-                  <span class="px-2.5 py-1 bg-slate-50 text-slate-500 font-semibold border-r border-slate-200 text-[11px]">${fLabel}</span>
-                  <select onchange="setPivotFilterValue('${fk}', this.value)" class="px-2.5 py-1 text-xs font-semibold text-slate-900 bg-white focus:outline-none max-w-[180px]">
-                    <option value="ALL" ${curVal === 'ALL' ? 'selected' : ''}>(All)</option>
-                    ${options.map(opt => `<option value="${String(opt).replace(/"/g, '&quot;')}" ${curVal === opt ? 'selected' : ''}>${formatPivotDimLabel(fk, opt)}</option>`).join('')}
-                  </select>
+                <div class="relative inline-block" data-pivot-filter-root="${fk}">
+                  <button type="button" onclick="togglePivotFilterDropdown('${fk}', event)" class="inline-flex items-center border ${isOpen ? 'border-slate-900 ring-1 ring-slate-900/15' : 'border-slate-200 hover:border-slate-300'} rounded-lg overflow-hidden bg-white shadow-2xs transition-colors">
+                    <span class="px-2.5 py-1 bg-slate-50 text-slate-500 font-semibold border-r border-slate-200 text-[11px]">${fLabel}</span>
+                    <span class="px-2.5 py-1 text-xs font-semibold ${selSet !== null && selSet.size === 0 ? 'text-rose-600' : 'text-slate-900'} flex items-center gap-1.5 max-w-[190px]">
+                      <span class="truncate">${summaryText}</span>
+                      ${!isAll && selCount > 1 ? `<span class="px-1.5 py-0.2 rounded-full bg-violet-100 text-violet-700 text-[10px] font-bold">${selCount}</span>` : ''}
+                      <svg class="w-3 h-3 text-slate-400 flex-shrink-0 transition-transform ${isOpen ? 'rotate-180' : ''}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                    </span>
+                  </button>
+                  ${isOpen ? `
+                    <div class="absolute left-0 top-full mt-1.5 w-64 rounded-xl border border-slate-200 bg-white shadow-xl z-50 overflow-hidden" onclick="event.stopPropagation()">
+                      <div class="p-2 border-b border-slate-100 bg-slate-50/70 space-y-1.5">
+                        <input id="pivotFilterSearch_${fk}" type="text" value="${escAttr(searchTerm)}" placeholder="Search ${fLabel}..." oninput="filterPivotDropdownList('${fk}', this.value)" class="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 bg-white focus:outline-none focus:ring-1 focus:ring-slate-900">
+                        <div class="flex items-center justify-between text-[11px] px-0.5">
+                          <span class="text-slate-500 font-medium">${isAll ? `All (${options.length})` : `${selCount} of ${options.length} selected`}</span>
+                          <div class="flex items-center gap-2">
+                            <button type="button" onclick="selectAllPivotFilter('${fk}', event)" class="font-semibold text-blue-600 hover:text-blue-800">All</button>
+                            <button type="button" onclick="clearPivotFilter('${fk}', event)" class="font-semibold text-slate-500 hover:text-rose-600">Clear</button>
+                          </div>
+                        </div>
+                      </div>
+                      <div id="pivotFilterList_${fk}" class="max-h-56 overflow-y-auto p-1.5 space-y-0.5">
+                        ${options.length === 0 ? `<div class="py-4 text-center text-[11px] text-slate-400">No values available</div>` : options.map(opt => {
+                          const disp = formatPivotDimLabel(fk, opt);
+                          const isChecked = isAll || selSet.has(opt);
+                          const isHidden = searchLower !== '' && !disp.toLowerCase().includes(searchLower);
+                          return `
+                            <div data-filter-opt="1" data-label="${escAttr(disp)}" class="group flex items-center justify-between px-2 py-1 rounded-md hover:bg-slate-100 ${isHidden ? 'hidden' : ''}">
+                              <label class="flex items-center gap-2 flex-1 min-w-0 cursor-pointer">
+                                <input type="checkbox" data-val="${escAttr(opt)}" ${isChecked ? 'checked' : ''} onchange="togglePivotFilterOption('${fk}', this)" class="rounded border-slate-300 text-slate-900 focus:ring-0">
+                                <span class="text-xs font-medium text-slate-800 truncate" title="${escAttr(disp)}">${disp}</span>
+                              </label>
+                              <button type="button" data-val="${escAttr(opt)}" onclick="onlyPivotFilterOption('${fk}', this, event)" class="opacity-0 group-hover:opacity-100 text-[10px] font-semibold text-violet-600 hover:text-violet-800 px-1.5 py-0.5 rounded hover:bg-violet-50 transition-opacity">Only</button>
+                            </div>
+                          `;
+                        }).join('')}
+                      </div>
+                      <div class="px-2.5 py-1.5 border-t border-slate-100 bg-slate-50 flex items-center justify-end">
+                        <button type="button" onclick="closePivotFilterDropdown(event)" class="px-2.5 py-1 rounded-md bg-slate-900 text-white text-[11px] font-semibold hover:bg-slate-800">Done</button>
+                      </div>
+                    </div>
+                  ` : ''}
                 </div>
               `;
             }).join('');
