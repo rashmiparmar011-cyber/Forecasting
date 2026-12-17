@@ -1883,12 +1883,12 @@
           computeGridFilterOptions('kyle');
           thead.innerHTML = `
             <tr>
-              ${renderGridHeaderFilter('kyle', 'name', 'Product Name', 'py-2.5 px-4 font-semibold whitespace-nowrap')}
-              ${renderGridHeaderFilter('kyle', 'partCode', 'Part Code', 'py-2.5 px-3 font-semibold whitespace-nowrap')}
-              ${renderGridHeaderFilter('kyle', 'pipCode', 'PIP Code', 'py-2.5 px-3 font-semibold whitespace-nowrap')}
-              ${renderGridHeaderFilter('kyle', 'market', 'Market', 'py-2.5 px-3 font-semibold whitespace-nowrap')}
-              ${renderGridHeaderFilter('kyle', 'method', 'Method', 'py-2.5 px-3 font-semibold text-center whitespace-nowrap')}
-              ${renderGridHeaderFilter('kyle', 'kyleRemarks', 'Velocity Remark', 'py-2.5 px-3 font-semibold whitespace-nowrap')}
+              <th class="py-2.5 px-4 font-semibold whitespace-nowrap">Product Name</th>
+              <th class="py-2.5 px-3 font-semibold whitespace-nowrap">Part Code</th>
+              <th class="py-2.5 px-3 font-semibold whitespace-nowrap">PIP Code</th>
+              <th class="py-2.5 px-3 font-semibold whitespace-nowrap">Market</th>
+              <th class="py-2.5 px-3 font-semibold text-center whitespace-nowrap">Method</th>
+              <th class="py-2.5 px-3 font-semibold whitespace-nowrap">Velocity Remark</th>
               <th class="py-2.5 px-3 font-semibold text-center whitespace-nowrap">
                 <span>Dec '26 Forecast (Edit)</span>
                 <button onclick="openGuideModal('forecasting')" class="inline-flex items-center text-slate-400 hover:text-blue-600 ml-1 align-middle" title="Guide: How forecast steppers & smoothing work">
@@ -1901,10 +1901,10 @@
               <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap">SALE_UNIT_PRICE</th>
               <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap">NET_CURR_AMOUNT</th>
               <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap">NET_DOM_AMOUNT</th>
-              ${renderGridHeaderFilter('kyle', 'currency', 'CURRENCY', 'py-2.5 px-3 font-semibold text-center whitespace-nowrap', true)}
+              <th class="py-2.5 px-3 font-semibold text-center whitespace-nowrap">CURRENCY</th>
               <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap">UNIT_COST</th>
               <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap">TOTAL_COST</th>
-              ${renderGridHeaderFilter('kyle', 'customerPo', 'CUSTOMER_PO_NO', 'py-2.5 px-3 font-semibold whitespace-nowrap', true)}
+              <th class="py-2.5 px-3 font-semibold whitespace-nowrap">CUSTOMER_PO_NO</th>
               <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap" title="Actual units sold in Sep 2026">Sep '26</th>
               <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap" title="Actual units sold in Oct 2026">Oct '26</th>
               <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap" title="Actual units sold in Nov 2026">Nov '26</th>
@@ -1916,26 +1916,11 @@
           const selPrio = getGridFilterSelectedSet('kyle', 'priority');
           const selMkt = getGridFilterSelectedSet('kyle', 'market');
           const selMethod = getGridFilterSelectedSet('kyle', 'method');
-          const selName = getGridFilterSelectedSet('kyle', 'name');
-          const selPart = getGridFilterSelectedSet('kyle', 'partCode');
-          const selPip = getGridFilterSelectedSet('kyle', 'pipCode');
-          const selRemark = getGridFilterSelectedSet('kyle', 'kyleRemarks');
-          const selCurrency = getGridFilterSelectedSet('kyle', 'currency');
-          const selCustPo = getGridFilterSelectedSet('kyle', 'customerPo');
 
           const filtered = state.products.filter(p => {
             if (selPrio !== null && !selPrio.has(String(p.priority || '').trim())) return false;
             if (selMkt !== null && !selMkt.has(String(p.market || '').trim())) return false;
             if (selMethod !== null && !selMethod.has(String(p.kyleMethod || '').trim())) return false;
-            if (selName !== null && !selName.has(String(p.name || '').trim())) return false;
-            if (selPart !== null && !selPart.has(String(p.partCode || '').trim())) return false;
-            if (selPip !== null && !selPip.has(String(p.pipCode || '').trim())) return false;
-            if (selRemark !== null && !selRemark.has(String(p.kyleRemarks || 'Consistent Volume').trim())) return false;
-            if (selCurrency !== null && !selCurrency.has(String(p.currency || '').trim())) return false;
-            if (selCustPo !== null) {
-              const pos = Array.isArray(p.customerPoNos) ? p.customerPoNos : [];
-              if (!pos.some(po => selCustPo.has(String(po).trim()))) return false;
-            }
 
             if (search) {
               const m = p.name.toLowerCase().includes(search) ||
