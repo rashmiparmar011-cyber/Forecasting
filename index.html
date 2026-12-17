@@ -1897,14 +1897,6 @@
               </th>
               <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap">Prev Forecast</th>
               <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap">Variance</th>
-              <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap">INVOICED_QTY</th>
-              <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap">SALE_UNIT_PRICE</th>
-              <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap">NET_CURR_AMOUNT</th>
-              <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap">NET_DOM_AMOUNT</th>
-              <th class="py-2.5 px-3 font-semibold text-center whitespace-nowrap">CURRENCY</th>
-              <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap">UNIT_COST</th>
-              <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap">TOTAL_COST</th>
-              <th class="py-2.5 px-3 font-semibold whitespace-nowrap">CUSTOMER_PO_NO</th>
               <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap" title="Actual units sold in Sep 2026">Sep '26</th>
               <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap" title="Actual units sold in Oct 2026">Oct '26</th>
               <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap" title="Actual units sold in Nov 2026">Nov '26</th>
@@ -1926,8 +1918,7 @@
               const m = p.name.toLowerCase().includes(search) ||
                 (p.pipCode && p.pipCode.toLowerCase().includes(search)) ||
                 (p.partCode && p.partCode.toLowerCase().includes(search)) ||
-                (p.kyleRemarks && p.kyleRemarks.toLowerCase().includes(search)) ||
-                (p.customerPoStr && p.customerPoStr.toLowerCase().includes(search));
+                (p.kyleRemarks && p.kyleRemarks.toLowerCase().includes(search));
               if (!m) return false;
             }
             return true;
@@ -1936,10 +1927,6 @@
           const countEl = document.getElementById('tableRowCount');
           if (countEl) countEl.innerText = filtered.length;
 
-          const fmtLicNum = (val, decimals = 2) => {
-            if (val === null || val === undefined) return '<span class="text-slate-300">—</span>';
-            return Number(val).toLocaleString('en-GB', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
-          };
           const fmtLicQty = (val) => {
             if (val === null || val === undefined) return '<span class="text-slate-300">—</span>';
             return Math.round(Number(val)).toLocaleString('en-GB');
@@ -1963,14 +1950,6 @@
               varTag = `<span class="text-rose-600 font-mono font-bold">${p.varianceUnits.toLocaleString()}</span>`;
             }
 
-            const poList = Array.isArray(p.customerPoNos) ? p.customerPoNos : [];
-            const poHtml = poList.length === 0
-              ? '<span class="text-slate-300">—</span>'
-              : `<span class="inline-flex items-center gap-1 font-mono text-[11px] text-slate-700" title="${poList.join(', ')}"><span>${poList[0]}</span>${poList.length > 1 ? `<span class="px-1 py-0.2 rounded bg-slate-100 text-slate-600 border border-slate-200 text-[9px] font-bold">+${poList.length - 1}</span>` : ''}</span>`;
-            const curHtml = p.currency
-              ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold font-mono bg-slate-100 text-slate-700">${p.currency}</span>`
-              : '<span class="text-slate-300">—</span>';
-
             html += `
               <tr class="hover:bg-slate-50 transition-colors">
                 <td class="py-2.5 px-4">
@@ -1990,14 +1969,6 @@
                 </td>
                 <td class="py-2.5 px-3 text-right font-mono text-slate-400 whitespace-nowrap">${p.prevForecastNov.toLocaleString()}</td>
                 <td class="py-2.5 px-3 text-right font-mono whitespace-nowrap">${varTag}</td>
-                <td class="py-2.5 px-3 text-right font-mono text-slate-600 whitespace-nowrap">${fmtLicQty(p.invoicedQty)}</td>
-                <td class="py-2.5 px-3 text-right font-mono text-slate-600 whitespace-nowrap">${fmtLicNum(p.saleUnitPrice, 2)}</td>
-                <td class="py-2.5 px-3 text-right font-mono text-slate-600 whitespace-nowrap">${fmtLicNum(p.netCurrAmount, 2)}</td>
-                <td class="py-2.5 px-3 text-right font-mono text-slate-600 whitespace-nowrap">${fmtLicNum(p.netDomAmount, 2)}</td>
-                <td class="py-2.5 px-3 text-center whitespace-nowrap">${curHtml}</td>
-                <td class="py-2.5 px-3 text-right font-mono text-slate-600 whitespace-nowrap">${fmtLicNum(p.unitCost, 2)}</td>
-                <td class="py-2.5 px-3 text-right font-mono text-slate-600 whitespace-nowrap">${fmtLicNum(p.totalCost, 2)}</td>
-                <td class="py-2.5 px-3 whitespace-nowrap">${poHtml}</td>
                 <td class="py-2.5 px-3 text-right font-mono text-slate-600 whitespace-nowrap">${fmtLicQty(p.sep26Qty)}</td>
                 <td class="py-2.5 px-3 text-right font-mono text-slate-600 whitespace-nowrap">${fmtLicQty(p.oct26Qty)}</td>
                 <td class="py-2.5 px-3 text-right font-mono text-slate-600 whitespace-nowrap">${fmtLicQty(p.nov26Qty)}</td>
@@ -2010,7 +1981,7 @@
               </tr>
             `;
           });
-          tbody.innerHTML = html || '<tr><td colspan="22" class="text-center py-8 text-slate-400 font-medium">No matching products found for the selected filters.</td></tr>';
+          tbody.innerHTML = html || '<tr><td colspan="14" class="text-center py-8 text-slate-400 font-medium">No matching products found for the selected filters.</td></tr>';
         }
       }
     }
@@ -4359,10 +4330,10 @@
         });
         downloadBlob(csv, "Khiloni_Production_Plan.csv", "text/csv");
       } else {
-        let csv = "Product Name,Part Code,PIP Code,Market,Source,Forecasting Method,Velocity Remarks,Dec 2026 Forecast,Previous Forecast,Variance Units,INVOICED_QTY,SALE_UNIT_PRICE,NET_CURR_AMOUNT,NET_DOM_AMOUNT,CURRENCY,UNIT_COST,TOTAL_COST,CUSTOMER_PO_NO,Sep 2026,Oct 2026,Nov 2026,Jan 2027\n";
+        let csv = "Product Name,Part Code,PIP Code,Market,Source,Forecasting Method,Velocity Remarks,Dec 2026 Forecast,Previous Forecast,Variance Units,Sep 2026,Oct 2026,Nov 2026,Jan 2027\n";
         state.products.forEach(p => {
           const nOrBlank = (v) => (v === null || v === undefined) ? '' : v;
-          csv += `"${p.name}","${p.partCode || ''}","${p.pipCode || ''}","${p.market}","${p.isInHouse ? 'In-House' : p.cmo}","${p.kyleMethod}M Moving Avg","${p.kyleRemarks || ''}",${p.dec2026Forecast},${p.prevForecastNov},${p.varianceUnits},${nOrBlank(p.invoicedQty)},${nOrBlank(p.saleUnitPrice)},${nOrBlank(p.netCurrAmount)},${nOrBlank(p.netDomAmount)},"${p.currency || ''}",${nOrBlank(p.unitCost)},${nOrBlank(p.totalCost)},"${p.customerPoStr || ''}",${nOrBlank(p.sep26Qty)},${nOrBlank(p.oct26Qty)},${nOrBlank(p.nov26Qty)},${p.jan2027Forecast}\n`;
+          csv += `"${p.name}","${p.partCode || ''}","${p.pipCode || ''}","${p.market}","${p.isInHouse ? 'In-House' : p.cmo}","${p.kyleMethod}M Moving Avg","${p.kyleRemarks || ''}",${p.dec2026Forecast},${p.prevForecastNov},${p.varianceUnits},${nOrBlank(p.sep26Qty)},${nOrBlank(p.oct26Qty)},${nOrBlank(p.nov26Qty)},${p.jan2027Forecast}\n`;
         });
         downloadBlob(csv, "Kyle_Commercial_Sales_Forecast.csv", "text/csv");
       }
