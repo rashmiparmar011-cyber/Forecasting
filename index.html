@@ -1888,7 +1888,6 @@
               <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap" title="Actual units sold in Sep 2026">Sep '26</th>
               <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap" title="Actual units sold in Oct 2026">Oct '26</th>
               <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap" title="Actual units sold in Nov 2026">Nov '26</th>
-              <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap">Jan '27</th>
               <th class="py-2.5 px-3 font-semibold text-center whitespace-nowrap">Action</th>
             </tr>
           `;
@@ -1958,7 +1957,6 @@
                 <td class="py-2.5 px-3 text-right font-mono text-slate-600 whitespace-nowrap">${fmtLicQty(p.sep26Qty)}</td>
                 <td class="py-2.5 px-3 text-right font-mono text-slate-600 whitespace-nowrap">${fmtLicQty(p.oct26Qty)}</td>
                 <td class="py-2.5 px-3 text-right font-mono text-slate-600 whitespace-nowrap">${fmtLicQty(p.nov26Qty)}</td>
-                <td class="py-2.5 px-3 text-right font-mono text-slate-600 whitespace-nowrap">${p.jan2027Forecast.toLocaleString()}</td>
                 <td class="py-2.5 px-3 text-center whitespace-nowrap">
                   <button onclick="openDrawer('${p.id}')" class="text-blue-600 hover:text-blue-800 font-semibold text-[11px]">
                     Inspect
@@ -1967,7 +1965,7 @@
               </tr>
             `;
           });
-          tbody.innerHTML = html || '<tr><td colspan="14" class="text-center py-8 text-slate-400 font-medium">No matching products found for the selected filters.</td></tr>';
+          tbody.innerHTML = html || '<tr><td colspan="13" class="text-center py-8 text-slate-400 font-medium">No matching products found for the selected filters.</td></tr>';
         }
       }
     }
@@ -4316,10 +4314,10 @@
         });
         downloadBlob(csv, "Khiloni_Production_Plan.csv", "text/csv");
       } else {
-        let csv = "Product Name,Part Code,PIP Code,Market,Source,Forecasting Method,Velocity Remarks,Dec 2026 Forecast,Previous Forecast,Variance Units,Sep 2026,Oct 2026,Nov 2026,Jan 2027\n";
+        let csv = "Product Name,Part Code,PIP Code,Market,Source,Forecasting Method,Velocity Remarks,Dec 2026 Forecast,Previous Forecast,Variance Units,Sep 2026,Oct 2026,Nov 2026\n";
         state.products.forEach(p => {
           const nOrBlank = (v) => (v === null || v === undefined) ? '' : v;
-          csv += `"${p.name}","${p.partCode || ''}","${p.pipCode || ''}","${p.market}","${p.isInHouse ? 'In-House' : p.cmo}","${p.kyleMethod}M Moving Avg","${p.kyleRemarks || ''}",${p.dec2026Forecast},${p.prevForecastNov},${p.varianceUnits},${nOrBlank(p.sep26Qty)},${nOrBlank(p.oct26Qty)},${nOrBlank(p.nov26Qty)},${p.jan2027Forecast}\n`;
+          csv += `"${p.name}","${p.partCode || ''}","${p.pipCode || ''}","${p.market}","${p.isInHouse ? 'In-House' : p.cmo}","${p.kyleMethod}M Moving Avg","${p.kyleRemarks || ''}",${p.dec2026Forecast},${p.prevForecastNov},${p.varianceUnits},${nOrBlank(p.sep26Qty)},${nOrBlank(p.oct26Qty)},${nOrBlank(p.nov26Qty)}\n`;
         });
         downloadBlob(csv, "Kyle_Commercial_Sales_Forecast.csv", "text/csv");
       }
