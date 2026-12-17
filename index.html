@@ -1046,9 +1046,31 @@
       return null;
     }
 
+    function getPast3MIndex() {
+      const byNormPart = {};
+      const byPip = {};
+      if (typeof MTD_SALES_DATA !== 'undefined' && Array.isArray(MTD_SALES_DATA.products)) {
+        const addMonths = (map, key, mObj) => {
+          if (!key) return;
+          if (!map[key]) map[key] = { sep: 0, oct: 0, nov: 0 };
+          if (mObj['2026.09']) map[key].sep += Number(mObj['2026.09'].q || 0);
+          if (mObj['2026.10']) map[key].oct += Number(mObj['2026.10'].q || 0);
+          if (mObj['2026.11']) map[key].nov += Number(mObj['2026.11'].q || 0);
+        };
+        MTD_SALES_DATA.products.forEach(sp => {
+          const mObj = sp.months || {};
+          if (!mObj['2026.09'] && !mObj['2026.10'] && !mObj['2026.11']) return;
+          addMonths(byNormPart, normLicencePartCode(sp.partNo), mObj);
+          if (sp.pipCode && sp.pipCode !== '#N/A') addMonths(byPip, sp.pipCode, mObj);
+        });
+      }
+      return { byNormPart, byPip };
+    }
+
     function buildInitialProducts() {
       if (typeof UNIFIED_PRODUCTS === 'undefined') return [];
       const savedMap = loadProductionEdits();
+      const past3Idx = getPast3MIndex();
       return JSON.parse(JSON.stringify(UNIFIED_PRODUCTS)).map(p => {
         const rule = (typeof KYLE_RULES !== 'undefined' && p.pipCode && KYLE_RULES[p.pipCode]) ? KYLE_RULES[p.pipCode] : null;
         const baseDemand = p.nov2026Forecast || 1000;
@@ -1064,6 +1086,8 @@
         const autoPlan = computeAutoMonthlyPlan({ ...p, batchSize }, relActive, plannedBatches * batchSize);
         const lic = getLicenceMetricsForProduct(p);
         const poArr = lic && Array.isArray(lic.customerPoNos) ? lic.customerPoNos : [];
+        const np = normLicencePartCode(p.partCode);
+        const p3 = (np && past3Idx.byNormPart[np]) || (p.pipCode && past3Idx.byPip[p.pipCode]) || null;
 
         return {
           ...p,
@@ -1072,6 +1096,9 @@
           planStatus,
           qtyUnderRelease,
           monthlyPlan: ov.monthlyPlan ? { ...autoPlan, ...ov.monthlyPlan } : autoPlan,
+          sep26Qty: p3 ? Math.round(p3.sep) : null,
+          oct26Qty: p3 ? Math.round(p3.oct) : null,
+          nov26Qty: p3 ? Math.round(p3.nov) : null,
           invoicedQty: lic ? lic.invoicedQty : null,
           saleUnitPrice: lic ? lic.saleUnitPrice : null,
           netCurrAmount: lic ? lic.netCurrAmount : null,
@@ -1593,9 +1620,9 @@
               </th>
               <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap">Prev Forecast</th>
               <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap">Variance</th>
-              <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap">Dec '26</th>
-              <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap">Jan '27</th>
-              <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap">Feb '27</th>
+              <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap bg-slate-100/80 text-slate-700" title="Actual units sold in Sep 2026">Sep '26 (Act)</th>
+              <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap bg-slate-100/80 text-slate-700" title="Actual units sold in Oct 2026">Oct '26 (Act)</th>
+              <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap bg-slate-100/80 text-slate-700" title="Actual units sold in Nov 2026">Nov '26 (Act)</th>
               <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap bg-blue-50/70 text-blue-900">INVOICED_QTY</th>
               <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap bg-blue-50/70 text-blue-900">SALE_UNIT_PRICE</th>
               <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap bg-blue-50/70 text-blue-900">NET_CURR_AMOUNT</th>
@@ -1604,6 +1631,9 @@
               <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap bg-blue-50/70 text-blue-900">UNIT_COST</th>
               <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap bg-blue-50/70 text-blue-900">TOTAL_COST</th>
               <th class="py-2.5 px-3 font-semibold whitespace-nowrap bg-blue-50/70 text-blue-900">CUSTOMER_PO_NO</th>
+              <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap">Dec '26</th>
+              <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap">Jan '27</th>
+              <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap">Feb '27</th>
               <th class="py-2.5 px-3 font-semibold text-center whitespace-nowrap">Action</th>
             </tr>
           `;
@@ -1685,9 +1715,9 @@
                 </td>
                 <td class="py-2.5 px-3 text-right font-mono text-slate-400 whitespace-nowrap">${p.prevForecastNov.toLocaleString()}</td>
                 <td class="py-2.5 px-3 text-right font-mono whitespace-nowrap">${varTag}</td>
-                <td class="py-2.5 px-3 text-right font-mono text-slate-600 whitespace-nowrap">${p.dec2026Forecast.toLocaleString()}</td>
-                <td class="py-2.5 px-3 text-right font-mono text-slate-600 whitespace-nowrap">${p.jan2027Forecast.toLocaleString()}</td>
-                <td class="py-2.5 px-3 text-right font-mono text-slate-600 whitespace-nowrap">${p.feb2027Forecast.toLocaleString()}</td>
+                <td class="py-2.5 px-3 text-right font-mono text-slate-600 bg-slate-50/70 whitespace-nowrap">${fmtLicQty(p.sep26Qty)}</td>
+                <td class="py-2.5 px-3 text-right font-mono text-slate-600 bg-slate-50/70 whitespace-nowrap">${fmtLicQty(p.oct26Qty)}</td>
+                <td class="py-2.5 px-3 text-right font-mono text-slate-600 bg-slate-50/70 whitespace-nowrap">${fmtLicQty(p.nov26Qty)}</td>
                 <td class="py-2.5 px-3 text-right font-mono font-semibold text-slate-800 bg-blue-50/20 whitespace-nowrap">${fmtLicQty(p.invoicedQty)}</td>
                 <td class="py-2.5 px-3 text-right font-mono text-slate-700 bg-blue-50/20 whitespace-nowrap">${fmtLicNum(p.saleUnitPrice, 2)}</td>
                 <td class="py-2.5 px-3 text-right font-mono text-slate-800 bg-blue-50/20 whitespace-nowrap">${fmtLicNum(p.netCurrAmount, 2)}</td>
@@ -1696,6 +1726,9 @@
                 <td class="py-2.5 px-3 text-right font-mono text-slate-600 bg-blue-50/20 whitespace-nowrap">${fmtLicNum(p.unitCost, 2)}</td>
                 <td class="py-2.5 px-3 text-right font-mono text-slate-700 bg-blue-50/20 whitespace-nowrap">${fmtLicNum(p.totalCost, 2)}</td>
                 <td class="py-2.5 px-3 bg-blue-50/20 whitespace-nowrap">${poHtml}</td>
+                <td class="py-2.5 px-3 text-right font-mono text-slate-600 whitespace-nowrap">${p.dec2026Forecast.toLocaleString()}</td>
+                <td class="py-2.5 px-3 text-right font-mono text-slate-600 whitespace-nowrap">${p.jan2027Forecast.toLocaleString()}</td>
+                <td class="py-2.5 px-3 text-right font-mono text-slate-600 whitespace-nowrap">${p.feb2027Forecast.toLocaleString()}</td>
                 <td class="py-2.5 px-3 text-center whitespace-nowrap">
                   <button onclick="openDrawer('${p.id}')" class="text-blue-600 hover:text-blue-800 font-semibold text-[11px]">
                     Inspect
@@ -4069,10 +4102,10 @@
         });
         downloadBlob(csv, "Khiloni_Production_Plan.csv", "text/csv");
       } else {
-        let csv = "Product Name,Part Code,PIP Code,Market,Source,Forecasting Method,Velocity Remarks,Nov 2026 Forecast,Previous Forecast,Variance Units,Dec 2026,Jan 2027,Feb 2027,INVOICED_QTY,SALE_UNIT_PRICE,NET_CURR_AMOUNT,NET_DOM_AMOUNT,CURRENCY,UNIT_COST,TOTAL_COST,CUSTOMER_PO_NO\n";
+        let csv = "Product Name,Part Code,PIP Code,Market,Source,Forecasting Method,Velocity Remarks,Nov 2026 Forecast,Previous Forecast,Variance Units,Sep 2026 (Act),Oct 2026 (Act),Nov 2026 (Act),INVOICED_QTY,SALE_UNIT_PRICE,NET_CURR_AMOUNT,NET_DOM_AMOUNT,CURRENCY,UNIT_COST,TOTAL_COST,CUSTOMER_PO_NO,Dec 2026,Jan 2027,Feb 2027\n";
         state.products.forEach(p => {
           const nOrBlank = (v) => (v === null || v === undefined) ? '' : v;
-          csv += `"${p.name}","${p.partCode || ''}","${p.pipCode || ''}","${p.market}","${p.isInHouse ? 'In-House' : p.cmo}","${p.kyleMethod}M Moving Avg","${p.kyleRemarks || ''}",${p.nov2026Forecast},${p.prevForecastNov},${p.varianceUnits},${p.dec2026Forecast},${p.jan2027Forecast},${p.feb2027Forecast},${nOrBlank(p.invoicedQty)},${nOrBlank(p.saleUnitPrice)},${nOrBlank(p.netCurrAmount)},${nOrBlank(p.netDomAmount)},"${p.currency || ''}",${nOrBlank(p.unitCost)},${nOrBlank(p.totalCost)},"${p.customerPoStr || ''}"\n`;
+          csv += `"${p.name}","${p.partCode || ''}","${p.pipCode || ''}","${p.market}","${p.isInHouse ? 'In-House' : p.cmo}","${p.kyleMethod}M Moving Avg","${p.kyleRemarks || ''}",${p.nov2026Forecast},${p.prevForecastNov},${p.varianceUnits},${nOrBlank(p.sep26Qty)},${nOrBlank(p.oct26Qty)},${nOrBlank(p.nov26Qty)},${nOrBlank(p.invoicedQty)},${nOrBlank(p.saleUnitPrice)},${nOrBlank(p.netCurrAmount)},${nOrBlank(p.netDomAmount)},"${p.currency || ''}",${nOrBlank(p.unitCost)},${nOrBlank(p.totalCost)},"${p.customerPoStr || ''}",${p.dec2026Forecast},${p.jan2027Forecast},${p.feb2027Forecast}\n`;
         });
         downloadBlob(csv, "Kyle_Commercial_Sales_Forecast.csv", "text/csv");
       }
