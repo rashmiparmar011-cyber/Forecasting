@@ -726,9 +726,9 @@
           <div class="p-3 bg-slate-50 rounded-xl border border-slate-200">
             <h4 class="font-bold text-xs text-slate-900 mb-1.5">3. Forecast Steppers & Variance Tracking</h4>
             <p class="text-[11px] leading-relaxed">
-              In Kyle’s table, the <strong>Nov '26 Forecast (Edit)</strong> column features <code>−</code> and
+              In Kyle’s table, the <strong>Dec '26 Forecast (Edit)</strong> column features <code>−</code> and
               <code>+</code> buttons in <strong>50-unit increments</strong>. Any change immediately recalculates the
-              <strong>Variance</strong> against the prior cycle baseline with color-coded alerts (green for additions,
+              <strong>Variance</strong> against the prior Nov '26 cycle baseline with color-coded alerts (green for additions,
               red for reductions).
             </p>
           </div>
@@ -987,7 +987,7 @@
   </div>
 
   <!-- LOAD UNIFIED DATASET -->
-  <script src="data.js"></script>
+  <script src="data.js?v=2"></script>
   <script src="sales_data.js?v=5"></script>
 
   <!-- APPLICATION CONTROLLER JAVASCRIPT -->
@@ -1740,7 +1740,7 @@
           if (selPartCode !== null && !selPartCode.has(String(p.partCode || '').trim())) return false;
           if (selPipCode !== null && !selPipCode.has(String(p.pipCode || '').trim())) return false;
 
-          const demand = p.nov2026Forecast > 0 ? p.nov2026Forecast : 1;
+          const demand = p.dec2026Forecast > 0 ? p.dec2026Forecast : 1;
           const mos = p.stockOnHand / demand;
           const minMos = p.shelfLifeMonths <= 12 ? 2.0 : 3.0;
           const maxMos = p.shelfLifeMonths <= 12 ? 4.0 : 8.0;
@@ -1761,7 +1761,7 @@
 
         let html = '';
         filtered.forEach(p => {
-          const demand = p.nov2026Forecast > 0 ? p.nov2026Forecast : 1;
+          const demand = p.dec2026Forecast > 0 ? p.dec2026Forecast : 1;
           const currentMosNum = p.stockOnHand / demand;
           const currentMos = currentMosNum.toFixed(1);
           const minMos = p.shelfLifeMonths <= 12 ? 2.0 : 3.0;
@@ -1799,7 +1799,7 @@
               </td>
               <td class="py-2 px-3 text-center text-slate-500 font-mono whitespace-nowrap">${p.shelfLifeMonths}m</td>
               <td class="py-2 px-3 text-right font-mono font-bold text-slate-900 whitespace-nowrap">${p.stockOnHand.toLocaleString()}</td>
-              <td class="py-2 px-3 text-right font-mono text-slate-600 whitespace-nowrap">${p.nov2026Forecast.toLocaleString()}</td>
+              <td class="py-2 px-3 text-right font-mono text-slate-600 whitespace-nowrap">${p.dec2026Forecast.toLocaleString()}</td>
               <td class="py-2 px-3 text-center">${mosBadge}</td>
               <td class="py-2 px-3 whitespace-nowrap">
                 <select onchange="setProductionStatus('${p.id}', this.value)" class="px-2 py-0.5 rounded text-[10px] font-bold border focus:outline-none ${isRel ? 'bg-amber-50 text-amber-800 border-amber-200' : 'bg-blue-50 text-blue-800 border-blue-200'}">
@@ -1890,7 +1890,7 @@
               ${renderGridHeaderFilter('kyle', 'method', 'Method', 'py-2.5 px-3 font-semibold text-center whitespace-nowrap')}
               ${renderGridHeaderFilter('kyle', 'kyleRemarks', 'Velocity Remark', 'py-2.5 px-3 font-semibold whitespace-nowrap')}
               <th class="py-2.5 px-3 font-semibold text-center whitespace-nowrap">
-                <span>Nov '26 Forecast (Edit)</span>
+                <span>Dec '26 Forecast (Edit)</span>
                 <button onclick="openGuideModal('forecasting')" class="inline-flex items-center text-slate-400 hover:text-blue-600 ml-1 align-middle" title="Guide: How forecast steppers & smoothing work">
                   <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                 </button>
@@ -1908,7 +1908,7 @@
               <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap" title="Actual units sold in Sep 2026">Sep '26</th>
               <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap" title="Actual units sold in Oct 2026">Oct '26</th>
               <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap" title="Actual units sold in Nov 2026">Nov '26</th>
-              <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap">Dec '26</th>
+              <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap">Jan '27</th>
               <th class="py-2.5 px-3 font-semibold text-center whitespace-nowrap">Action</th>
             </tr>
           `;
@@ -1999,7 +1999,7 @@
                 <td class="py-2.5 px-3 text-center whitespace-nowrap">
                   <div class="inline-flex items-center border border-slate-300 rounded bg-white shadow-2xs">
                     <button onclick="adjustKyleForecast('${p.id}', -50)" class="px-1.5 py-0.5 text-slate-500 hover:bg-slate-100 hover:text-slate-800 font-bold border-r border-slate-200">−</button>
-                    <input type="number" step="50" min="0" value="${p.nov2026Forecast}" onchange="setKyleForecastDirect('${p.id}', this.value)" class="w-16 text-center font-mono font-bold text-slate-900 text-xs focus:outline-none bg-transparent">
+                    <input type="number" step="50" min="0" value="${p.dec2026Forecast}" onchange="setKyleForecastDirect('${p.id}', this.value)" class="w-16 text-center font-mono font-bold text-slate-900 text-xs focus:outline-none bg-transparent">
                     <button onclick="adjustKyleForecast('${p.id}', 50)" class="px-1.5 py-0.5 text-slate-500 hover:bg-slate-100 hover:text-slate-800 font-bold border-l border-slate-200">+</button>
                   </div>
                 </td>
@@ -2016,7 +2016,7 @@
                 <td class="py-2.5 px-3 text-right font-mono text-slate-600 whitespace-nowrap">${fmtLicQty(p.sep26Qty)}</td>
                 <td class="py-2.5 px-3 text-right font-mono text-slate-600 whitespace-nowrap">${fmtLicQty(p.oct26Qty)}</td>
                 <td class="py-2.5 px-3 text-right font-mono text-slate-600 whitespace-nowrap">${fmtLicQty(p.nov26Qty)}</td>
-                <td class="py-2.5 px-3 text-right font-mono text-slate-600 whitespace-nowrap">${p.dec2026Forecast.toLocaleString()}</td>
+                <td class="py-2.5 px-3 text-right font-mono text-slate-600 whitespace-nowrap">${p.jan2027Forecast.toLocaleString()}</td>
                 <td class="py-2.5 px-3 text-center whitespace-nowrap">
                   <button onclick="openDrawer('${p.id}')" class="text-blue-600 hover:text-blue-800 font-semibold text-[11px]">
                     Inspect
@@ -2133,9 +2133,10 @@
     function adjustKyleForecast(prodId, delta) {
       const prod = state.products.find(p => p.id === prodId);
       if (!prod) return;
-      const next = Math.max(0, prod.nov2026Forecast + delta);
-      prod.nov2026Forecast = next;
-      prod.varianceUnits = prod.nov2026Forecast - prod.prevForecastNov;
+      const next = Math.max(0, prod.dec2026Forecast + delta);
+      prod.dec2026Forecast = next;
+      prod.actualSalesVelocity = next;
+      prod.varianceUnits = prod.dec2026Forecast - prod.prevForecastNov;
       renderDataTable();
     }
 
@@ -2144,8 +2145,9 @@
       if (!prod) return;
       const num = parseInt(val, 10);
       if (!isNaN(num) && num >= 0) {
-        prod.nov2026Forecast = num;
-        prod.varianceUnits = prod.nov2026Forecast - prod.prevForecastNov;
+        prod.dec2026Forecast = num;
+        prod.actualSalesVelocity = num;
+        prod.varianceUnits = prod.dec2026Forecast - prod.prevForecastNov;
         renderDataTable();
       }
     }
@@ -2174,11 +2176,11 @@
     // Render SVG Historical Actuals + Forecast Trend Chart
     function renderTrendChartSvg(p) {
       const history = (p.history6m && p.history6m.length === 6) ? p.history6m : [800, 820, 850, 810, 840, 850];
-      const forecast = [p.nov2026Forecast, p.dec2026Forecast, p.jan2027Forecast, p.feb2027Forecast];
+      const forecast = [p.dec2026Forecast, p.jan2027Forecast, p.feb2027Forecast, p.mar2027Forecast];
       const allVals = [...history, ...forecast];
       const maxVal = Math.max(...allVals, 100) * 1.25;
 
-      const labels = ["May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov*", "Dec*", "Jan*", "Feb*"];
+      const labels = ["Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec*", "Jan*", "Feb*", "Mar*"];
       const svgW = 390;
       const svgH = 130;
       const padL = 35;
@@ -2281,11 +2283,11 @@
       const prioBadge = document.getElementById('drawerPrioBadge');
       prioBadge.innerText = `Priority ${p.priority || '2'} `;
 
-      const demand = p.nov2026Forecast > 0 ? p.nov2026Forecast : 1;
+      const demand = p.dec2026Forecast > 0 ? p.dec2026Forecast : 1;
       const mos = (p.stockOnHand / demand).toFixed(1);
       document.getElementById('drawerMosVal').innerText = `${mos} MOS`;
       document.getElementById('drawerStockVal').innerText = `${p.stockOnHand.toLocaleString()} units`;
-      document.getElementById('drawerDemandVal').innerText = `${p.nov2026Forecast.toLocaleString()} units / mo`;
+      document.getElementById('drawerDemandVal').innerText = `${p.dec2026Forecast.toLocaleString()} units / mo`;
       document.getElementById('drawerBatchVal').innerText = `${p.batchSize.toLocaleString()} units`;
       document.getElementById('drawerShelfVal').innerText = `${p.shelfLifeMonths} Months`;
       document.getElementById('drawerPackFill').innerText = `Pack: ${p.packSize || '150ml'} `;
@@ -4363,19 +4365,19 @@
       if (state.activeFolder === 'khiloni') {
         let csv = "Product Name,Part Code,PIP Code,Site,Batch Size,Shelf Life Months,Stock On Hand,Monthly Demand,Current MOS,Status,Batch Schedulers,Nov 26 Plan,Dec 26 Plan,Jan 27 Plan,Feb 27 Plan,Projected MOS\n";
         state.products.forEach(p => {
-          const demand = p.nov2026Forecast > 0 ? p.nov2026Forecast : 1;
+          const demand = p.dec2026Forecast > 0 ? p.dec2026Forecast : 1;
           const mos = (p.stockOnHand / demand).toFixed(1);
           const novPlan = (p.plannedBatches || 0) * (p.batchSize || 0);
           const projMos = ((p.stockOnHand + novPlan) / demand).toFixed(1);
           const mp = p.monthlyPlan || { dec: 0, jan: 0, feb: 0 };
-          csv += `"${p.name}","${p.partCode || ''}","${p.pipCode || ''}","${p.isInHouse ? 'In-House' : p.cmo}",${p.batchSize},${p.shelfLifeMonths},${p.stockOnHand},${p.nov2026Forecast},${mos},"${p.planStatus}",${p.plannedBatches},${novPlan},${mp.dec || 0},${mp.jan || 0},${mp.feb || 0},${projMos}\n`;
+          csv += `"${p.name}","${p.partCode || ''}","${p.pipCode || ''}","${p.isInHouse ? 'In-House' : p.cmo}",${p.batchSize},${p.shelfLifeMonths},${p.stockOnHand},${p.dec2026Forecast},${mos},"${p.planStatus}",${p.plannedBatches},${novPlan},${mp.dec || 0},${mp.jan || 0},${mp.feb || 0},${projMos}\n`;
         });
         downloadBlob(csv, "Khiloni_Production_Plan.csv", "text/csv");
       } else {
-        let csv = "Product Name,Part Code,PIP Code,Market,Source,Forecasting Method,Velocity Remarks,Nov 2026 Forecast,Previous Forecast,Variance Units,INVOICED_QTY,SALE_UNIT_PRICE,NET_CURR_AMOUNT,NET_DOM_AMOUNT,CURRENCY,UNIT_COST,TOTAL_COST,CUSTOMER_PO_NO,Sep 2026,Oct 2026,Nov 2026,Dec 2026\n";
+        let csv = "Product Name,Part Code,PIP Code,Market,Source,Forecasting Method,Velocity Remarks,Dec 2026 Forecast,Previous Forecast,Variance Units,INVOICED_QTY,SALE_UNIT_PRICE,NET_CURR_AMOUNT,NET_DOM_AMOUNT,CURRENCY,UNIT_COST,TOTAL_COST,CUSTOMER_PO_NO,Sep 2026,Oct 2026,Nov 2026,Jan 2027\n";
         state.products.forEach(p => {
           const nOrBlank = (v) => (v === null || v === undefined) ? '' : v;
-          csv += `"${p.name}","${p.partCode || ''}","${p.pipCode || ''}","${p.market}","${p.isInHouse ? 'In-House' : p.cmo}","${p.kyleMethod}M Moving Avg","${p.kyleRemarks || ''}",${p.nov2026Forecast},${p.prevForecastNov},${p.varianceUnits},${nOrBlank(p.invoicedQty)},${nOrBlank(p.saleUnitPrice)},${nOrBlank(p.netCurrAmount)},${nOrBlank(p.netDomAmount)},"${p.currency || ''}",${nOrBlank(p.unitCost)},${nOrBlank(p.totalCost)},"${p.customerPoStr || ''}",${nOrBlank(p.sep26Qty)},${nOrBlank(p.oct26Qty)},${nOrBlank(p.nov26Qty)},${p.dec2026Forecast}\n`;
+          csv += `"${p.name}","${p.partCode || ''}","${p.pipCode || ''}","${p.market}","${p.isInHouse ? 'In-House' : p.cmo}","${p.kyleMethod}M Moving Avg","${p.kyleRemarks || ''}",${p.dec2026Forecast},${p.prevForecastNov},${p.varianceUnits},${nOrBlank(p.invoicedQty)},${nOrBlank(p.saleUnitPrice)},${nOrBlank(p.netCurrAmount)},${nOrBlank(p.netDomAmount)},"${p.currency || ''}",${nOrBlank(p.unitCost)},${nOrBlank(p.totalCost)},"${p.customerPoStr || ''}",${nOrBlank(p.sep26Qty)},${nOrBlank(p.oct26Qty)},${nOrBlank(p.nov26Qty)},${p.jan2027Forecast}\n`;
         });
         downloadBlob(csv, "Kyle_Commercial_Sales_Forecast.csv", "text/csv");
       }
