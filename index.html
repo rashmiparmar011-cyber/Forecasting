@@ -308,12 +308,12 @@
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg>
               </div>
               <div>
-                <h3 class="text-xs font-bold text-slate-900 tracking-tight">PivotTable Fields</h3>
+                <h3 class="text-xs font-bold text-slate-900 tracking-tight">Table Fields</h3>
                 <p class="text-[10px] text-slate-500">Check or drag fields below</p>
               </div>
             </div>
             <div class="flex items-center gap-1">
-              <button onclick="resetPivotLayout()" class="px-2 py-1 text-[10px] font-semibold rounded-md border border-slate-200 bg-white hover:bg-slate-100 text-slate-600 transition-colors" title="Reset PivotTable layout">Reset</button>
+              <button onclick="resetPivotLayout()" class="px-2 py-1 text-[10px] font-semibold rounded-md border border-slate-200 bg-white hover:bg-slate-100 text-slate-600 transition-colors" title="Reset Table layout">Reset</button>
               <button onclick="togglePivotFieldsPanel()" class="p-1 text-slate-400 hover:text-slate-700 rounded-md hover:bg-slate-200/60" title="Hide Fields Panel">
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
               </button>
@@ -1292,7 +1292,7 @@
 
         container.innerHTML = `
           <div class="inline-flex items-center p-0.5 rounded-lg bg-slate-100 border border-slate-200">
-            <button onclick="setSalesSubView('pivot_report')" class="${isPivot ? subBtnActive : subBtnInactive}">Pivot Report</button>
+            <button onclick="setSalesSubView('pivot_report')" class="${isPivot ? subBtnActive : subBtnInactive}">Report</button>
             <button onclick="setSalesSubView('product_summary')" class="${state.salesSubView === 'product_summary' ? subBtnActive : subBtnInactive}">Product Sales</button>
             <button onclick="setSalesSubView('transactions')" class="${state.salesSubView === 'transactions' ? subBtnActive : subBtnInactive}">Sales Ledger</button>
           </div>
@@ -2867,7 +2867,7 @@
           <div class="flex flex-wrap items-center gap-2 ml-auto">
             <button onclick="togglePivotFieldsPanel()" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 inline-flex items-center gap-1.5 shadow-2xs">
               <svg class="w-3.5 h-3.5 text-violet-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
-              <span>${panelHidden ? 'Show Pivot Fields' : 'Hide Fields'}</span>
+              <span>${panelHidden ? 'Show Fields' : 'Hide Fields'}</span>
             </button>
           </div>
         `;
@@ -2899,7 +2899,7 @@
         const leadCount = rowFields.length > 0 ? rowFields.length : 1;
 
         if (rowFields.length === 0 && !hasCols && activeMetrics.length === 0) {
-          tableEl.innerHTML = `<tbody><tr><td class="py-12 px-6 text-center text-slate-400 font-medium">Select any Field or Value checkbox in <strong>PivotTable Fields</strong> to display columns.</td></tr></tbody>`;
+          tableEl.innerHTML = `<tbody><tr><td class="py-12 px-6 text-center text-slate-400 font-medium">Select any Field or Value checkbox in <strong>Table Fields</strong> to display columns.</td></tr></tbody>`;
         } else {
           const buildRowFieldHeaders = (rowSpanVal) => {
             if (rowFields.length === 0) {
@@ -2988,7 +2988,7 @@
           const totalColsSpan = leadCount + (hasCols ? (colKeys.length + 1) * activeMetrics.length : activeMetrics.length);
           let tbodyHtml = `<tbody class="divide-y divide-slate-100 bg-white">`;
           if (rowKeys.length === 0) {
-            tbodyHtml += `<tr><td colspan="${totalColsSpan}" class="py-10 text-center text-slate-400 font-medium">No sales data matches the selected Pivot filters.</td></tr>`;
+            tbodyHtml += `<tr><td colspan="${totalColsSpan}" class="py-10 text-center text-slate-400 font-medium">No sales data matches the selected filters.</td></tr>`;
           } else {
             const monoFields = new Set(['partNo', 'pipCode', 'date', 'orderNo', 'invoice', 'month']);
             rowKeys.forEach((rk, idx) => {
