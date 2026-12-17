@@ -2588,26 +2588,35 @@
       renderPivotReport(getGlobalSearchTerm());
     }
 
+    function cleanPivotDimVal(val) {
+      if (val === undefined || val === null) return '';
+      const s = String(val).trim();
+      if (!s || s === '#N/A' || s === 'N/A' || s === '#VALUE!' || s === '(Blank)') return '';
+      return s;
+    }
+
     function getDimValue(dims, row, fieldKey) {
       // 11-col: [mIdx, sIdx, uIdx, kIdx, cIdx, pIdx, pipIdx, partIdx, qty, rev, tcogs]
       // 9-col fallback: [mIdx, sIdx, uIdx, kIdx, cIdx, pIdx, qty, rev, tcogs]
       const hasExt = row.length >= 11;
       switch (fieldKey) {
-        case 'month': return (dims.m && dims.m[row[0]]) || '';
-        case 'site': return (dims.s && dims.s[row[1]]) || '';
-        case 'customer': return (dims.u && dims.u[row[2]]) || '';
-        case 'market': return (dims.k && dims.k[row[3]]) || '';
-        case 'category': return (dims.c && dims.c[row[4]]) || '';
-        case 'product': return (dims.p && dims.p[row[5]]) || '';
-        case 'pipCode': return hasExt && dims.i ? (dims.i[row[6]] || '') : '';
-        case 'partNo': return hasExt && dims.n ? (dims.n[row[7]] || '') : '';
+        case 'month': return cleanPivotDimVal(dims.m && dims.m[row[0]]);
+        case 'site': return cleanPivotDimVal(dims.s && dims.s[row[1]]);
+        case 'customer': return cleanPivotDimVal(dims.u && dims.u[row[2]]);
+        case 'market': return cleanPivotDimVal(dims.k && dims.k[row[3]]);
+        case 'category': return cleanPivotDimVal(dims.c && dims.c[row[4]]);
+        case 'product': return cleanPivotDimVal(dims.p && dims.p[row[5]]);
+        case 'pipCode': return hasExt && dims.i ? cleanPivotDimVal(dims.i[row[6]]) : '';
+        case 'partNo': return hasExt && dims.n ? cleanPivotDimVal(dims.n[row[7]]) : '';
         default: return '';
       }
     }
 
     function formatPivotDimLabel(fieldKey, val) {
-      if (fieldKey === 'month') return formatSalesMonth(val);
-      return val;
+      const cleaned = cleanPivotDimVal(val);
+      if (!cleaned) return '';
+      if (fieldKey === 'month') return formatSalesMonth(cleaned);
+      return cleaned;
     }
 
     function formatCompositeLabel(fieldKeys, compositeKey, joiner = ' › ') {
@@ -2647,7 +2656,8 @@
       const filterOptionSets = {};
       schema.fields.forEach(f => { filterOptionSets[f.key] = new Set(); });
 
-      const accumulateRecord = (getValFn, qty, rev, tcogs, margin, count, searchVals) => {
+      const accumulateRecord = (rawGetValFn, qty, rev, tcogs, margin, count, searchVals) => {
+        const getValFn = (fk) => cleanPivotDimVal(rawGetValFn(fk));
         for (let i = 0; i < schema.fields.length; i++) {
           const fk = schema.fields[i].key;
           const v = getValFn(fk);
@@ -2660,8 +2670,8 @@
           if (selSet !== null && !selSet.has(getValFn(fk))) return;
         }
 
-        const rKey = rowFields.length === 0 ? '__TOTAL__' : rowFields.map(fk => getValFn(fk) || '(Blank)').join(PIVOT_SEP);
-        const cKey = colFields.length === 0 ? '__ALL__' : colFields.map(fk => getValFn(fk) || '(Blank)').join(PIVOT_SEP);
+        const rKey = rowFields.length === 0 ? '__TOTAL__' : rowFields.map(fk => getValFn(fk)).join(PIVOT_SEP);
+        const cKey = colFields.length === 0 ? '__ALL__' : colFields.map(fk => getValFn(fk)).join(PIVOT_SEP);
 
         if (search) {
           const rHit = rowFields.length > 0 && formatCompositeLabel(rowFields, rKey, ' ').toLowerCase().includes(search);
@@ -2766,7 +2776,13 @@
       const rowKeys = (activeMetrics.length === 0
         ? Object.keys(rowTotals)
         : Object.keys(rowTotals).filter(k => bucketSumAbs(rowTotals[k], activeMetrics) > 0.001));
-      rowKeys.sort((a, b) => a.localeCompare(b));
+      rowKeys.sort((a, b) => {
+        const aFirst = a.split(PIVOT_SEP)[0];
+        const bFirst = b.split(PIVOT_SEP)[0];
+        if (!aFirst && bFirst) return 1;
+        if (aFirst && !bFirst) return -1;
+        return a.localeCompare(b);
+      });
 
       const primaryMetric = activeMetrics[0] || schema.metricKeys[0];
       let colKeys = [];
