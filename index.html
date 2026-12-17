@@ -2871,14 +2871,11 @@
       }
 
       const cardHeader = document.getElementById('pivotCardHeader');
-      const rowFieldLabel = rowFields.length ? rowFields.map(fk => getFieldLabel(schema, fk)).join(', ') : 'Summary';
-      const colFieldLabel = colFields.length === 0 ? (activeMetrics.length ? 'Selected Columns' : 'Dimension Columns') : colFields.map(fk => getFieldLabel(schema, fk)).join(' › ');
       if (cardHeader) {
+        cardHeader.classList.toggle('hidden', activeMetrics.length === 0);
         cardHeader.innerHTML = `
           <div class="flex flex-wrap items-center gap-2">
             ${activeMetrics.map(mk => `<span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-blue-50 text-blue-700 border border-blue-200/80">${(PIVOT_METRICS[mk] || {}).label}</span>`).join('')}
-            <span class="text-xs font-semibold text-slate-700">${rowFieldLabel} <span class="text-slate-400">•</span> ${colFieldLabel}</span>
-            <span class="text-[11px] text-slate-400 font-mono">(${rowKeys.length} rows${colFields.length === 0 ? ` × ${rowFields.length + activeMetrics.length} cols` : ` × ${colKeys.length} cols`})</span>
           </div>
           <div class="flex flex-wrap items-center gap-2">
             ${activeMetrics.map(mk => `
