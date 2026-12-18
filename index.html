@@ -1498,15 +1498,13 @@
       const selSet = getGridFilterSelectedSet(folder, fk);
       if (selSet === null || (options.length > 0 && selSet.size >= options.length)) return '(All)';
       if (selSet.size === 0) return 'None';
-      const first = options.find(o => selSet.has(o)) || [...selSet][0];
-      const lbl = formatGridOptionLabel(folder, fk, first);
-      return selSet.size === 1 ? lbl : `${lbl} +${selSet.size - 1}`;
+      const selected = options.filter(o => selSet.has(o));
+      const list = selected.length > 0 ? selected : [...selSet];
+      return list.map(o => formatGridOptionLabel(folder, fk, o)).join(', ');
     }
 
     function renderGridFilterChip(folder, fk, label, options) {
       const selSet = getGridFilterSelectedSet(folder, fk);
-      const isAll = selSet === null || (options.length > 0 && selSet.size >= options.length);
-      const selCount = isAll ? options.length : selSet.size;
       const summary = formatGridFilterSummary(folder, fk, options);
       const scopeKey = `${folder}:bar:${fk}`;
       const isOpen = openGridFilterKey === scopeKey;
@@ -1518,9 +1516,8 @@
         <div class="relative inline-block" data-grid-filter-root="${scopeKey}">
           <button type="button" onclick="toggleGridFilterDropdown('${scopeKey}', event)" class="inline-flex items-center border ${isOpen ? 'border-slate-900 ring-1 ring-slate-900/15' : 'border-slate-200 hover:border-slate-300'} rounded-lg overflow-hidden bg-white shadow-2xs transition-colors">
             <span class="px-2.5 py-1.5 bg-slate-50 text-slate-500 font-semibold border-r border-slate-200 text-[11px]">${label}</span>
-            <span class="px-2.5 py-1.5 text-xs font-semibold ${selSet !== null && selSet.size === 0 ? 'text-rose-600' : 'text-slate-900'} flex items-center gap-1.5 max-w-[200px]">
+            <span class="px-2.5 py-1.5 text-xs font-semibold ${selSet !== null && selSet.size === 0 ? 'text-rose-600' : 'text-slate-900'} flex items-center gap-1.5 max-w-[220px]" title="${escFilterAttr(summary)}">
               <span class="truncate">${summary}</span>
-              ${!isAll && selCount > 1 ? `<span class="px-1.5 py-0.2 rounded-full bg-violet-100 text-violet-700 text-[10px] font-bold">${selCount}</span>` : ''}
               <svg class="w-3 h-3 text-slate-400 flex-shrink-0 transition-transform ${isOpen ? 'rotate-180' : ''}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
             </span>
           </button>
