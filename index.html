@@ -1049,22 +1049,23 @@
     function getPast3MIndex() {
       const byNormPart = {};
       const byPip = {};
-      if (typeof MTD_SALES_DATA !== 'undefined' && Array.isArray(MTD_SALES_DATA.products)) {
-        const addMonths = (map, key, mObj) => {
-          if (!key) return;
-          if (!map[key]) map[key] = { sep: 0, oct: 0, nov: 0 };
-          if (mObj['2026.09']) map[key].sep += Number(mObj['2026.09'].q || 0);
-          if (mObj['2026.10']) map[key].oct += Number(mObj['2026.10'].q || 0);
-          if (mObj['2026.11']) map[key].nov += Number(mObj['2026.11'].q || 0);
-        };
-        MTD_SALES_DATA.products.forEach(sp => {
-          const mObj = sp.months || {};
-          if (!mObj['2026.09'] && !mObj['2026.10'] && !mObj['2026.11']) return;
-          addMonths(byNormPart, normLicencePartCode(sp.partNo), mObj);
-          if (sp.pipCode && sp.pipCode !== '#N/A') addMonths(byPip, sp.pipCode, mObj);
+      const allMonths = new Set(['2026.09', '2026.10', '2026.11']);
+      const prods = (typeof MTD_SALES_DATA !== 'undefined' && Array.isArray(MTD_SALES_DATA.products)) ? MTD_SALES_DATA.products : [];
+      const addMonths = (map, key, mObj) => {
+        if (!key) return;
+        if (!map[key]) map[key] = {};
+        Object.keys(mObj).forEach(mo => {
+          allMonths.add(mo);
+          map[key][mo] = (map[key][mo] || 0) + Number((mObj[mo] && mObj[mo].q) || 0);
         });
-      }
-      return { byNormPart, byPip };
+      };
+      prods.forEach(sp => {
+        const mObj = sp.months || {};
+        if (Object.keys(mObj).length === 0) return;
+        addMonths(byNormPart, normLicencePartCode(sp.partNo), mObj);
+        if (sp.pipCode && sp.pipCode !== '#N/A') addMonths(byPip, sp.pipCode, mObj);
+      });
+      return { byNormPart, byPip, months: [...allMonths].sort((a, b) => b.localeCompare(a)) };
     }
 
     function buildInitialProducts() {
@@ -1096,9 +1097,10 @@
           planStatus,
           qtyUnderRelease,
           monthlyPlan: ov.monthlyPlan ? { ...autoPlan, ...ov.monthlyPlan } : autoPlan,
-          sep26Qty: p3 ? Math.round(p3.sep) : null,
-          oct26Qty: p3 ? Math.round(p3.oct) : null,
-          nov26Qty: p3 ? Math.round(p3.nov) : null,
+          monthlyActuals: p3 ? Object.fromEntries(Object.entries(p3).map(([k, v]) => [k, Math.round(v)])) : null,
+          sep26Qty: p3 ? Math.round(p3['2026.09'] || 0) : null,
+          oct26Qty: p3 ? Math.round(p3['2026.10'] || 0) : null,
+          nov26Qty: p3 ? Math.round(p3['2026.11'] || 0) : null,
           invoicedQty: lic ? lic.invoicedQty : null,
           saleUnitPrice: lic ? lic.saleUnitPrice : null,
           netCurrAmount: lic ? lic.netCurrAmount : null,
@@ -1207,7 +1209,7 @@
       },
       gridFilters: {
         kyle: {
-          method: 'ALL', priority: 'ALL', market: 'ALL', name: 'ALL',
+          method: 'ALL', priority: 'ALL', market: 'ALL', month: ['2026.09', '2026.10', '2026.11'], name: 'ALL',
           partCode: 'ALL', pipCode: 'ALL', kyleRemarks: 'ALL', currency: 'ALL', customerPo: 'ALL'
         },
         khiloni: {
@@ -1433,6 +1435,7 @@
         if (fk === 'method') return opt === '3' ? '3M Moving Avg (Volatile/Review)' : '6M Moving Avg (Consistent)';
         if (fk === 'priority') return opt === '1' ? 'Priority 1 (Core)' : (opt === '2' ? 'Priority 2 (Standard)' : `Priority ${opt}`);
         if (fk === 'market') return opt === 'UK' ? 'United Kingdom' : (opt === 'UAE' ? 'UAE Export' : opt);
+        if (fk === 'month') return formatSalesMonth(opt);
       } else if (folder === 'khiloni') {
         if (fk === 'stockStatus') {
           if (opt === 'SHORTAGE') return 'Shortage (< Min MOS)';
@@ -1447,10 +1450,11 @@
       const prods = state.products || [];
       const addUnique = (set, v) => { const s = String(v || '').trim(); if (s) set.add(s); };
       if (folder === 'kyle') {
-        const sets = { method: new Set(['6', '3']), priority: new Set(), market: new Set(), name: new Set(), partCode: new Set(), pipCode: new Set(), kyleRemarks: new Set(), currency: new Set(), customerPo: new Set() };
+        const sets = { method: new Set(['6', '3']), priority: new Set(), market: new Set(), month: new Set(['2026.09', '2026.10', '2026.11']), name: new Set(), partCode: new Set(), pipCode: new Set(), kyleRemarks: new Set(), currency: new Set(), customerPo: new Set() };
         prods.forEach(p => {
           addUnique(sets.priority, p.priority);
           addUnique(sets.market, p.market);
+          if (p.monthlyActuals) Object.keys(p.monthlyActuals).forEach(mo => addUnique(sets.month, mo));
           addUnique(sets.name, p.name);
           addUnique(sets.partCode, p.partCode);
           addUnique(sets.pipCode, p.pipCode);
@@ -1463,6 +1467,7 @@
           const arr = [...sets[k]];
           if (k === 'method') arr.sort((a, b) => Number(b) - Number(a));
           else if (k === 'priority') arr.sort((a, b) => Number(a) - Number(b));
+          else if (k === 'month') arr.sort((a, b) => b.localeCompare(a));
           else arr.sort((a, b) => a.localeCompare(b));
           out[k] = arr;
         });
@@ -1565,10 +1570,25 @@
       `;
     }
 
+    function isKyleDefaultMonths(val) {
+      const def = ['2026.09', '2026.10', '2026.11'];
+      if (!Array.isArray(val) || val.length !== def.length) return false;
+      const sorted = [...val].sort((a, b) => a.localeCompare(b));
+      return sorted.every((m, idx) => m === def[idx]);
+    }
+
+    function getSelectedKyleActualMonths() {
+      const opts = (latestGridOptions.kyle && latestGridOptions.kyle.month) || ['2026.11', '2026.10', '2026.09'];
+      const raw = state.gridFilters && state.gridFilters.kyle ? state.gridFilters.kyle.month : 'ALL';
+      const arr = raw === 'ALL' ? opts : (Array.isArray(raw) ? raw : [raw]);
+      return [...arr].filter(Boolean).sort((a, b) => a.localeCompare(b));
+    }
+
     function hasActiveGridFilter(folder) {
       const fMap = state.gridFilters[folder] || {};
       return Object.keys(fMap).some(k => {
         if (folder === 'khiloni' && k === 'site') return Array.isArray(fMap[k]) ? !(fMap[k].length === 1 && fMap[k][0] === 'In-House') : fMap[k] !== 'In-House';
+        if (folder === 'kyle' && k === 'month') return !isKyleDefaultMonths(fMap[k]);
         return fMap[k] && fMap[k] !== 'ALL';
       });
     }
@@ -1593,6 +1613,7 @@
         container.innerHTML = `
           ${renderGridFilterChip('kyle', 'method', 'Forecast Method', opts.method)}
           ${renderGridFilterChip('kyle', 'market', 'Market', opts.market)}
+          ${renderGridFilterChip('kyle', 'month', 'Month', opts.month)}
           ${hasActiveGridFilter('kyle') ? `<button onclick="resetAllGridFilters('kyle')" class="px-2 py-1 text-[10px] font-semibold rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700">Reset Filters</button>` : ''}
           <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/80">
             <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
@@ -1669,7 +1690,7 @@
       if (folder === 'khiloni') {
         state.gridFilters.khiloni = { stockStatus: 'ALL', planStatus: 'ALL', site: ['In-House'], name: 'ALL', partCode: 'ALL', pipCode: 'ALL' };
       } else {
-        state.gridFilters.kyle = { method: 'ALL', priority: 'ALL', market: 'ALL', name: 'ALL', partCode: 'ALL', pipCode: 'ALL', kyleRemarks: 'ALL', currency: 'ALL', customerPo: 'ALL' };
+        state.gridFilters.kyle = { method: 'ALL', priority: 'ALL', market: 'ALL', month: ['2026.09', '2026.10', '2026.11'], name: 'ALL', partCode: 'ALL', pipCode: 'ALL', kyleRemarks: 'ALL', currency: 'ALL', customerPo: 'ALL' };
       }
       refreshGridToolbarAndTable(folder);
     }
@@ -1869,6 +1890,8 @@
         } else {
           // KYLE SALES FORECAST TABLE
           computeGridFilterOptions('kyle');
+          const activeKyleMonths = getSelectedKyleActualMonths();
+          const kyleColSpan = 15 + activeKyleMonths.length;
           thead.innerHTML = `
             <tr>
               <th class="py-2.5 px-4 font-semibold whitespace-nowrap">Product Name</th>
@@ -1890,9 +1913,7 @@
               </th>
               <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap">Prev Forecast</th>
               <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap">Variance</th>
-              <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap" title="Actual units sold in Sep 2026">Sep '26</th>
-              <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap" title="Actual units sold in Oct 2026">Oct '26</th>
-              <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap" title="Actual units sold in Nov 2026">Nov '26</th>
+              ${activeKyleMonths.map(mo => `<th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap" title="Actual units sold in ${formatSalesMonth(mo)}">${formatSalesMonth(mo)}</th>`).join('')}
               <th class="py-2.5 px-3 font-semibold text-center whitespace-nowrap">Action</th>
             </tr>
           `;
@@ -1973,9 +1994,10 @@
                 </td>
                 <td class="py-2.5 px-3 text-right font-mono text-slate-400 whitespace-nowrap">${p.prevForecastNov.toLocaleString()}</td>
                 <td class="py-2.5 px-3 text-right font-mono whitespace-nowrap">${varTag}</td>
-                <td class="py-2.5 px-3 text-right font-mono text-slate-600 whitespace-nowrap">${fmtLicQty(p.sep26Qty)}</td>
-                <td class="py-2.5 px-3 text-right font-mono text-slate-600 whitespace-nowrap">${fmtLicQty(p.oct26Qty)}</td>
-                <td class="py-2.5 px-3 text-right font-mono text-slate-600 whitespace-nowrap">${fmtLicQty(p.nov26Qty)}</td>
+                ${activeKyleMonths.map(mo => {
+                  const val = p.monthlyActuals ? (p.monthlyActuals[mo] || 0) : null;
+                  return `<td class="py-2.5 px-3 text-right font-mono text-slate-600 whitespace-nowrap">${fmtLicQty(val)}</td>`;
+                }).join('')}
                 <td class="py-2.5 px-3 text-center whitespace-nowrap">
                   <button onclick="openDrawer('${p.id}')" class="text-blue-600 hover:text-blue-800 font-semibold text-[11px]">
                     Inspect
@@ -1984,7 +2006,7 @@
               </tr>
             `;
           });
-          tbody.innerHTML = html || '<tr><td colspan="18" class="text-center py-8 text-slate-400 font-medium">No matching products found for the selected filters.</td></tr>';
+          tbody.innerHTML = html || `<tr><td colspan="${kyleColSpan}" class="text-center py-8 text-slate-400 font-medium">No matching products found for the selected filters.</td></tr>`;
         }
       }
     }
@@ -4333,10 +4355,13 @@
         });
         downloadBlob(csv, "Khiloni_Production_Plan.csv", "text/csv");
       } else {
-        let csv = "Product Name,Part Code,PIP Code,Pack Size,CMO,Priority,Market,Batch Size,Status,Forecasting Method,Velocity Remarks,Dec 2026 Forecast,Previous Forecast,Variance Units,Sep 2026,Oct 2026,Nov 2026\n";
+        const expMonths = getSelectedKyleActualMonths();
+        const mHdrs = expMonths.map(mo => formatSalesMonth(mo));
+        let csv = `Product Name,Part Code,PIP Code,Pack Size,CMO,Priority,Market,Batch Size,Status,Forecasting Method,Velocity Remarks,Dec 2026 Forecast,Previous Forecast,Variance Units${mHdrs.length ? ',' + mHdrs.join(',') : ''}\n`;
         state.products.forEach(p => {
           const nOrBlank = (v) => (v === null || v === undefined) ? '' : v;
-          csv += `"${p.name}","${p.partCode || ''}","${p.pipCode || ''}","${p.packSize || ''}","${p.cmo || (p.isInHouse ? 'In-house' : '')}","${p.priority || ''}","${p.market}",${p.batchSize || 0},"${(p.status || '').trim()}","${p.kyleMethod}M Moving Avg","${p.kyleRemarks || ''}",${p.dec2026Forecast},${p.prevForecastNov},${p.varianceUnits},${nOrBlank(p.sep26Qty)},${nOrBlank(p.oct26Qty)},${nOrBlank(p.nov26Qty)}\n`;
+          const mVals = expMonths.map(mo => nOrBlank(p.monthlyActuals ? (p.monthlyActuals[mo] || 0) : null));
+          csv += `"${p.name}","${p.partCode || ''}","${p.pipCode || ''}","${p.packSize || ''}","${p.cmo || (p.isInHouse ? 'In-house' : '')}","${p.priority || ''}","${p.market}",${p.batchSize || 0},"${(p.status || '').trim()}","${p.kyleMethod}M Moving Avg","${p.kyleRemarks || ''}",${p.dec2026Forecast},${p.prevForecastNov},${p.varianceUnits}${mVals.length ? ',' + mVals.join(',') : ''}\n`;
         });
         downloadBlob(csv, "Kyle_Commercial_Sales_Forecast.csv", "text/csv");
       }
