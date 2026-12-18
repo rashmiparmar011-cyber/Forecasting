@@ -1399,19 +1399,27 @@
             </div>
           </div>
           <div id="${listId}" class="max-h-56 overflow-y-auto p-1.5 space-y-0.5">
-            ${items.length === 0 ? `<div class="py-4 text-center text-[11px] text-slate-400">No values available</div>` : items.map(it => {
-              const isChecked = isAll || selSet.has(it.val);
-              const isHidden = searchLower !== '' && !it.label.toLowerCase().includes(searchLower);
-              return `
-                <div data-filter-opt="1" data-label="${escFilterAttr(it.label)}" class="group flex items-center justify-between px-2 py-1 rounded-md hover:bg-slate-100 ${isHidden ? 'hidden' : ''}">
-                  <label class="flex items-center gap-2 flex-1 min-w-0 cursor-pointer">
-                    <input type="checkbox" data-val="${escFilterAttr(it.val)}" ${isChecked ? 'checked' : ''} onchange="${onToggleFn}" class="rounded border-slate-300 text-slate-900 focus:ring-0">
-                    <span class="text-xs font-medium text-slate-800 truncate" title="${escFilterAttr(it.label)}">${it.label}</span>
-                  </label>
-                  <button type="button" data-val="${escFilterAttr(it.val)}" onclick="${onOnlyFn}" class="opacity-0 group-hover:opacity-100 text-[10px] font-semibold text-violet-600 hover:text-violet-800 px-1.5 py-0.5 rounded hover:bg-violet-50 transition-opacity">Only</button>
-                </div>
-              `;
-            }).join('')}
+            ${items.length === 0 ? `<div class="py-4 text-center text-[11px] text-slate-400">No values available</div>` : `
+              <div class="flex items-center px-2 py-1 rounded-md hover:bg-slate-100 border-b border-slate-100 mb-0.5">
+                <label class="flex items-center gap-2 flex-1 min-w-0 cursor-pointer">
+                  <input type="checkbox" data-filter-all="1" ${isAll ? 'checked' : ''} onchange="${isAll ? onClearFn : onSelectAllFn}" class="rounded border-slate-300 text-slate-900 focus:ring-0">
+                  <span class="text-xs font-semibold text-slate-900">All</span>
+                </label>
+              </div>
+              ${items.map(it => {
+                const isChecked = isAll || selSet.has(it.val);
+                const isHidden = searchLower !== '' && !it.label.toLowerCase().includes(searchLower);
+                return `
+                  <div data-filter-opt="1" data-label="${escFilterAttr(it.label)}" class="group flex items-center justify-between px-2 py-1 rounded-md hover:bg-slate-100 ${isHidden ? 'hidden' : ''}">
+                    <label class="flex items-center gap-2 flex-1 min-w-0 cursor-pointer">
+                      <input type="checkbox" data-val="${escFilterAttr(it.val)}" ${isChecked ? 'checked' : ''} onchange="${onToggleFn}" class="rounded border-slate-300 text-slate-900 focus:ring-0">
+                      <span class="text-xs font-medium text-slate-800 truncate" title="${escFilterAttr(it.label)}">${it.label}</span>
+                    </label>
+                    <button type="button" data-val="${escFilterAttr(it.val)}" onclick="${onOnlyFn}" class="opacity-0 group-hover:opacity-100 text-[10px] font-semibold text-violet-600 hover:text-violet-800 px-1.5 py-0.5 rounded hover:bg-violet-50 transition-opacity">Only</button>
+                  </div>
+                `;
+              }).join('')}
+            `}
           </div>
           <div class="px-2.5 py-1.5 border-t border-slate-100 bg-slate-50 flex items-center justify-end">
             <button type="button" onclick="${onDoneFn}" class="px-2.5 py-1 rounded-md bg-slate-900 text-white text-[11px] font-semibold hover:bg-slate-800">Done</button>
