@@ -1382,21 +1382,13 @@
         onInputFn, onSelectAllFn, onClearFn, onToggleFn, onOnlyFn, onDoneFn
       } = opts;
       const isAll = selSet === null || (items.length > 0 && selSet.size >= items.length);
-      const selCount = isAll ? items.length : selSet.size;
       const searchLower = (searchVal || '').toLowerCase();
       const posCls = alignRight ? 'right-0' : 'left-0';
 
       return `
         <div class="absolute ${posCls} top-full mt-1.5 w-64 rounded-xl border border-slate-200 bg-white shadow-xl z-50 overflow-hidden text-left font-normal" onclick="event.stopPropagation()">
-          <div class="p-2 border-b border-slate-100 bg-slate-50/70 space-y-1.5">
+          <div class="p-2 border-b border-slate-100 bg-slate-50/70">
             <input type="text" value="${escFilterAttr(searchVal || '')}" placeholder="${escFilterAttr(searchPlaceholder)}" oninput="${onInputFn}" class="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 bg-white focus:outline-none focus:ring-1 focus:ring-slate-900 text-slate-900">
-            <div class="flex items-center justify-between text-[11px] px-0.5">
-              <span class="text-slate-500 font-medium">${isAll ? `All (${items.length})` : `${selCount} of ${items.length} selected`}</span>
-              <div class="flex items-center gap-2">
-                <button type="button" onclick="${onSelectAllFn}" class="font-semibold text-blue-600 hover:text-blue-800">All</button>
-                <button type="button" onclick="${onClearFn}" class="font-semibold text-slate-500 hover:text-rose-600">Clear</button>
-              </div>
-            </div>
           </div>
           <div id="${listId}" class="max-h-56 overflow-y-auto p-1.5 space-y-0.5">
             ${items.length === 0 ? `<div class="py-4 text-center text-[11px] text-slate-400">No values available</div>` : `
