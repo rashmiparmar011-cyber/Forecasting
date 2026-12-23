@@ -1926,6 +1926,8 @@
           // KYLE SALES FORECAST TABLE
           computeGridFilterOptions('kyle');
           const activeKyleMonths = getSelectedKyleActualMonths();
+          const preKyleMonths = activeKyleMonths.filter(mo => mo < '2026.09');
+          const postKyleMonths = activeKyleMonths.filter(mo => mo >= '2026.09');
           const activeKyleCols = getSelectedKyleOptionalCols();
           const kyleColSpan = 11 + activeKyleCols.size + activeKyleMonths.length;
           thead.innerHTML = `
@@ -1941,7 +1943,7 @@
               ${activeKyleCols.has('status') ? '<th class="py-2.5 px-3 font-semibold text-center whitespace-nowrap">Status</th>' : ''}
               ${activeKyleCols.has('method') ? '<th class="py-2.5 px-3 font-semibold text-center whitespace-nowrap">Method</th>' : ''}
               <th class="py-2.5 px-3 font-semibold whitespace-nowrap">Velocity Remark</th>
-              ${activeKyleMonths.map(mo => `<th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap" title="Actual units sold in ${formatSalesMonth(mo)}">${formatSalesMonth(mo)}</th>`).join('')}
+              ${preKyleMonths.map(mo => `<th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap" title="Actual units sold in ${formatSalesMonth(mo)}">${formatSalesMonth(mo)}</th>`).join('')}
               <th class="py-2.5 px-3 font-semibold whitespace-nowrap">Category</th>
               <th class="py-2.5 px-3 font-semibold text-center whitespace-nowrap">
                 <span>Dec '26 Forecast (Edit)</span>
@@ -1949,6 +1951,7 @@
                   <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                 </button>
               </th>
+              ${postKyleMonths.map(mo => `<th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap" title="Actual units sold in ${formatSalesMonth(mo)}">${formatSalesMonth(mo)}</th>`).join('')}
               <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap">Prev Forecast</th>
               <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap">Variance</th>
               <th class="py-2.5 px-3 font-semibold text-center whitespace-nowrap">Action</th>
@@ -2035,7 +2038,7 @@
                 ${activeKyleCols.has('status') ? `<td class="py-2.5 px-3 text-center whitespace-nowrap">${statusBadge}</td>` : ''}
                 ${activeKyleCols.has('method') ? `<td class="py-2.5 px-3 text-center whitespace-nowrap">${methodBadge}</td>` : ''}
                 <td class="py-2.5 px-3 text-xs ${remarkColor} whitespace-nowrap">${p.kyleRemarks || 'Consistent Volume'}</td>
-                ${activeKyleMonths.map(mo => {
+                ${preKyleMonths.map(mo => {
                   const val = getKyleProductMonthActual(p, mo, selCat);
                   return `<td class="py-2.5 px-3 text-right font-mono text-slate-600 whitespace-nowrap">${fmtLicQty(val)}</td>`;
                 }).join('')}
@@ -2047,6 +2050,10 @@
                     <button onclick="adjustKyleForecast('${p.id}', 50)" class="px-1.5 py-0.5 text-slate-500 hover:bg-slate-100 hover:text-slate-800 font-bold border-l border-slate-200">+</button>
                   </div>
                 </td>
+                ${postKyleMonths.map(mo => {
+                  const val = getKyleProductMonthActual(p, mo, selCat);
+                  return `<td class="py-2.5 px-3 text-right font-mono text-slate-600 whitespace-nowrap">${fmtLicQty(val)}</td>`;
+                }).join('')}
                 <td class="py-2.5 px-3 text-right font-mono text-slate-400 whitespace-nowrap">${p.prevForecastNov.toLocaleString()}</td>
                 <td class="py-2.5 px-3 text-right font-mono whitespace-nowrap">${varTag}</td>
                 <td class="py-2.5 px-3 text-center whitespace-nowrap">
@@ -4407,9 +4414,12 @@
         downloadBlob(csv, "Khiloni_Production_Plan.csv", "text/csv");
       } else {
         const expMonths = getSelectedKyleActualMonths();
+        const preExpMonths = expMonths.filter(mo => mo < '2026.09');
+        const postExpMonths = expMonths.filter(mo => mo >= '2026.09');
         const expCols = getSelectedKyleOptionalCols();
         const selCat = getGridFilterSelectedSet('kyle', 'category');
-        const mHdrs = expMonths.map(mo => formatSalesMonth(mo));
+        const preHdrs = preExpMonths.map(mo => formatSalesMonth(mo));
+        const postHdrs = postExpMonths.map(mo => formatSalesMonth(mo));
         const optHdrs = [
           expCols.has('partCode') ? 'Part Code' : null,
           expCols.has('pipCode') ? 'PIP Code' : null,
@@ -4421,11 +4431,12 @@
           expCols.has('status') ? 'Status' : null,
           expCols.has('method') ? 'Forecasting Method' : null
         ].filter(Boolean);
-        let csv = `Product Name,${optHdrs.join(',')},Velocity Remarks${mHdrs.length ? ',' + mHdrs.join(',') : ''},Category,Dec 2026 Forecast,Previous Forecast,Variance Units\n`;
+        let csv = `Product Name,${optHdrs.join(',')},Velocity Remarks${preHdrs.length ? ',' + preHdrs.join(',') : ''},Category,Dec 2026 Forecast${postHdrs.length ? ',' + postHdrs.join(',') : ''},Previous Forecast,Variance Units\n`;
         state.products.forEach(p => {
           if (!matchesKyleCategoryFilter(p, selCat)) return;
           const nOrBlank = (v) => (v === null || v === undefined) ? '' : v;
-          const mVals = expMonths.map(mo => nOrBlank(getKyleProductMonthActual(p, mo, selCat)));
+          const preVals = preExpMonths.map(mo => nOrBlank(getKyleProductMonthActual(p, mo, selCat)));
+          const postVals = postExpMonths.map(mo => nOrBlank(getKyleProductMonthActual(p, mo, selCat)));
           const visCatsStr = ((Array.isArray(p.categories) ? p.categories : []).filter(c => selCat === null || selCat.has(c))[0]) || '';
           const optVals = [
             expCols.has('partCode') ? `"${p.partCode || ''}"` : null,
@@ -4438,7 +4449,7 @@
             expCols.has('status') ? `"${(p.status || '').trim()}"` : null,
             expCols.has('method') ? `"${p.kyleMethod}M Moving Avg"` : null
           ].filter(x => x !== null);
-          csv += `"${p.name}",${optVals.join(',')},"${p.kyleRemarks || ''}"${mVals.length ? ',' + mVals.join(',') : ''},"${visCatsStr}",${p.dec2026Forecast},${p.prevForecastNov},${p.varianceUnits}\n`;
+          csv += `"${p.name}",${optVals.join(',')},"${p.kyleRemarks || ''}"${preVals.length ? ',' + preVals.join(',') : ''},"${visCatsStr}",${p.dec2026Forecast}${postVals.length ? ',' + postVals.join(',') : ''},${p.prevForecastNov},${p.varianceUnits}\n`;
         });
         downloadBlob(csv, "Kyle_Commercial_Sales_Forecast.csv", "text/csv");
       }
