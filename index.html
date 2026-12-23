@@ -1046,10 +1046,12 @@
       return null;
     }
 
+    const DEFAULT_KYLE_MONTHS = ['2026.06', '2026.07', '2026.08', '2026.09', '2026.10', '2026.11'];
+
     function getPast3MIndex() {
       const byNormPart = {};
       const byPip = {};
-      const allMonths = new Set(['2026.09', '2026.10', '2026.11']);
+      const allMonths = new Set(DEFAULT_KYLE_MONTHS);
       const prods = (typeof MTD_SALES_DATA !== 'undefined' && Array.isArray(MTD_SALES_DATA.products)) ? MTD_SALES_DATA.products : [];
       const addRecord = (map, key, mObj, cat) => {
         if (!key) return;
@@ -1218,7 +1220,7 @@
       },
       gridFilters: {
         kyle: {
-          method: 'ALL', priority: 'ALL', market: 'ALL', category: 'ALL', month: ['2026.09', '2026.10', '2026.11'], cols: [], name: 'ALL',
+          method: 'ALL', priority: 'ALL', market: 'ALL', category: 'ALL', month: [...DEFAULT_KYLE_MONTHS], cols: [], name: 'ALL',
           partCode: 'ALL', pipCode: 'ALL', kyleRemarks: 'ALL', currency: 'ALL', customerPo: 'ALL'
         },
         khiloni: {
@@ -1463,7 +1465,7 @@
       const prods = state.products || [];
       const addUnique = (set, v) => { const s = String(v || '').trim(); if (s) set.add(s); };
       if (folder === 'kyle') {
-        const sets = { method: new Set(['6', '3']), priority: new Set(), market: new Set(), category: ['Retail', 'Hospital'], month: new Set(['2026.09', '2026.10', '2026.11']), cols: ['partCode', 'pipCode', 'cmo', 'status', 'method'], name: new Set(), partCode: new Set(), pipCode: new Set(), kyleRemarks: new Set(), currency: new Set(), customerPo: new Set() };
+        const sets = { method: new Set(['6', '3']), priority: new Set(), market: new Set(), category: ['Retail', 'Hospital'], month: new Set(DEFAULT_KYLE_MONTHS), cols: ['partCode', 'pipCode', 'cmo', 'status', 'method'], name: new Set(), partCode: new Set(), pipCode: new Set(), kyleRemarks: new Set(), currency: new Set(), customerPo: new Set() };
         prods.forEach(p => {
           addUnique(sets.priority, p.priority);
           addUnique(sets.market, p.market);
@@ -1581,14 +1583,13 @@
     }
 
     function isKyleDefaultMonths(val) {
-      const def = ['2026.09', '2026.10', '2026.11'];
-      if (!Array.isArray(val) || val.length !== def.length) return false;
+      if (!Array.isArray(val) || val.length !== DEFAULT_KYLE_MONTHS.length) return false;
       const sorted = [...val].sort((a, b) => a.localeCompare(b));
-      return sorted.every((m, idx) => m === def[idx]);
+      return sorted.every((m, idx) => m === DEFAULT_KYLE_MONTHS[idx]);
     }
 
     function getSelectedKyleActualMonths() {
-      const opts = (latestGridOptions.kyle && latestGridOptions.kyle.month) || ['2026.11', '2026.10', '2026.09'];
+      const opts = (latestGridOptions.kyle && latestGridOptions.kyle.month) || [...DEFAULT_KYLE_MONTHS].reverse();
       const raw = state.gridFilters && state.gridFilters.kyle ? state.gridFilters.kyle.month : 'ALL';
       const arr = raw === 'ALL' ? opts : (Array.isArray(raw) ? raw : [raw]);
       return [...arr].filter(Boolean).sort((a, b) => a.localeCompare(b));
@@ -1724,7 +1725,7 @@
       if (folder === 'khiloni') {
         state.gridFilters.khiloni = { stockStatus: 'ALL', planStatus: 'ALL', site: ['In-House'], name: 'ALL', partCode: 'ALL', pipCode: 'ALL' };
       } else {
-        state.gridFilters.kyle = { method: 'ALL', priority: 'ALL', market: 'ALL', category: 'ALL', month: ['2026.09', '2026.10', '2026.11'], cols: [], name: 'ALL', partCode: 'ALL', pipCode: 'ALL', kyleRemarks: 'ALL', currency: 'ALL', customerPo: 'ALL' };
+        state.gridFilters.kyle = { method: 'ALL', priority: 'ALL', market: 'ALL', category: 'ALL', month: [...DEFAULT_KYLE_MONTHS], cols: [], name: 'ALL', partCode: 'ALL', pipCode: 'ALL', kyleRemarks: 'ALL', currency: 'ALL', customerPo: 'ALL' };
       }
       refreshGridToolbarAndTable(folder);
     }
@@ -1940,6 +1941,7 @@
               ${activeKyleCols.has('status') ? '<th class="py-2.5 px-3 font-semibold text-center whitespace-nowrap">Status</th>' : ''}
               ${activeKyleCols.has('method') ? '<th class="py-2.5 px-3 font-semibold text-center whitespace-nowrap">Method</th>' : ''}
               <th class="py-2.5 px-3 font-semibold whitespace-nowrap">Velocity Remark</th>
+              ${activeKyleMonths.map(mo => `<th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap" title="Actual units sold in ${formatSalesMonth(mo)}">${formatSalesMonth(mo)}</th>`).join('')}
               <th class="py-2.5 px-3 font-semibold whitespace-nowrap">Category</th>
               <th class="py-2.5 px-3 font-semibold text-center whitespace-nowrap">
                 <span>Dec '26 Forecast (Edit)</span>
@@ -1949,7 +1951,6 @@
               </th>
               <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap">Prev Forecast</th>
               <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap">Variance</th>
-              ${activeKyleMonths.map(mo => `<th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap" title="Actual units sold in ${formatSalesMonth(mo)}">${formatSalesMonth(mo)}</th>`).join('')}
               <th class="py-2.5 px-3 font-semibold text-center whitespace-nowrap">Action</th>
             </tr>
           `;
@@ -2034,6 +2035,10 @@
                 ${activeKyleCols.has('status') ? `<td class="py-2.5 px-3 text-center whitespace-nowrap">${statusBadge}</td>` : ''}
                 ${activeKyleCols.has('method') ? `<td class="py-2.5 px-3 text-center whitespace-nowrap">${methodBadge}</td>` : ''}
                 <td class="py-2.5 px-3 text-xs ${remarkColor} whitespace-nowrap">${p.kyleRemarks || 'Consistent Volume'}</td>
+                ${activeKyleMonths.map(mo => {
+                  const val = getKyleProductMonthActual(p, mo, selCat);
+                  return `<td class="py-2.5 px-3 text-right font-mono text-slate-600 whitespace-nowrap">${fmtLicQty(val)}</td>`;
+                }).join('')}
                 <td class="py-2.5 px-3 whitespace-nowrap"><div class="inline-flex items-center gap-1">${catHtml}</div></td>
                 <td class="py-2.5 px-3 text-center whitespace-nowrap">
                   <div class="inline-flex items-center border border-slate-300 rounded bg-white shadow-2xs">
@@ -2044,10 +2049,6 @@
                 </td>
                 <td class="py-2.5 px-3 text-right font-mono text-slate-400 whitespace-nowrap">${p.prevForecastNov.toLocaleString()}</td>
                 <td class="py-2.5 px-3 text-right font-mono whitespace-nowrap">${varTag}</td>
-                ${activeKyleMonths.map(mo => {
-                  const val = getKyleProductMonthActual(p, mo, selCat);
-                  return `<td class="py-2.5 px-3 text-right font-mono text-slate-600 whitespace-nowrap">${fmtLicQty(val)}</td>`;
-                }).join('')}
                 <td class="py-2.5 px-3 text-center whitespace-nowrap">
                   <button onclick="openDrawer('${p.id}')" class="text-blue-600 hover:text-blue-800 font-semibold text-[11px]">
                     Inspect
@@ -4420,7 +4421,7 @@
           expCols.has('status') ? 'Status' : null,
           expCols.has('method') ? 'Forecasting Method' : null
         ].filter(Boolean);
-        let csv = `Product Name,${optHdrs.join(',')},Velocity Remarks,Category,Dec 2026 Forecast,Previous Forecast,Variance Units${mHdrs.length ? ',' + mHdrs.join(',') : ''}\n`;
+        let csv = `Product Name,${optHdrs.join(',')},Velocity Remarks${mHdrs.length ? ',' + mHdrs.join(',') : ''},Category,Dec 2026 Forecast,Previous Forecast,Variance Units\n`;
         state.products.forEach(p => {
           if (!matchesKyleCategoryFilter(p, selCat)) return;
           const nOrBlank = (v) => (v === null || v === undefined) ? '' : v;
@@ -4437,7 +4438,7 @@
             expCols.has('status') ? `"${(p.status || '').trim()}"` : null,
             expCols.has('method') ? `"${p.kyleMethod}M Moving Avg"` : null
           ].filter(x => x !== null);
-          csv += `"${p.name}",${optVals.join(',')},"${p.kyleRemarks || ''}","${visCatsStr}",${p.dec2026Forecast},${p.prevForecastNov},${p.varianceUnits}${mVals.length ? ',' + mVals.join(',') : ''}\n`;
+          csv += `"${p.name}",${optVals.join(',')},"${p.kyleRemarks || ''}"${mVals.length ? ',' + mVals.join(',') : ''},"${visCatsStr}",${p.dec2026Forecast},${p.prevForecastNov},${p.varianceUnits}\n`;
         });
         downloadBlob(csv, "Kyle_Commercial_Sales_Forecast.csv", "text/csv");
       }
