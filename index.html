@@ -1926,7 +1926,7 @@
           computeGridFilterOptions('kyle');
           const activeKyleMonths = getSelectedKyleActualMonths();
           const activeKyleCols = getSelectedKyleOptionalCols();
-          const kyleColSpan = 10 + activeKyleCols.size + activeKyleMonths.length;
+          const kyleColSpan = 11 + activeKyleCols.size + activeKyleMonths.length;
           thead.innerHTML = `
             <tr>
               <th class="py-2.5 px-4 font-semibold whitespace-nowrap">Product Name</th>
@@ -1940,6 +1940,7 @@
               ${activeKyleCols.has('status') ? '<th class="py-2.5 px-3 font-semibold text-center whitespace-nowrap">Status</th>' : ''}
               ${activeKyleCols.has('method') ? '<th class="py-2.5 px-3 font-semibold text-center whitespace-nowrap">Method</th>' : ''}
               <th class="py-2.5 px-3 font-semibold whitespace-nowrap">Velocity Remark</th>
+              <th class="py-2.5 px-3 font-semibold whitespace-nowrap">Category</th>
               <th class="py-2.5 px-3 font-semibold text-center whitespace-nowrap">
                 <span>Dec '26 Forecast (Edit)</span>
                 <button onclick="openGuideModal('forecasting')" class="inline-flex items-center text-slate-400 hover:text-blue-600 ml-1 align-middle" title="Guide: How forecast steppers & smoothing work">
@@ -1968,6 +1969,7 @@
                 (p.partCode && p.partCode.toLowerCase().includes(search)) ||
                 (p.cmo && p.cmo.toLowerCase().includes(search)) ||
                 (p.status && p.status.toLowerCase().includes(search)) ||
+                (Array.isArray(p.categories) && p.categories.join(' ').toLowerCase().includes(search)) ||
                 (p.kyleRemarks && p.kyleRemarks.toLowerCase().includes(search));
               if (!m) return false;
             }
@@ -2007,6 +2009,16 @@
                 ? `<span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-slate-100 text-slate-700 border border-slate-200">NPI</span>`
                 : `<span class="text-slate-500 text-xs">${statusStr}</span>`);
 
+            const visCats = (Array.isArray(p.categories) ? p.categories : []).filter(c => selCat === null || selCat.has(c));
+            const catHtml = visCats.length === 0
+              ? '<span class="text-slate-300">—</span>'
+              : visCats.map(c => {
+                  const cls = c === 'Hospital'
+                    ? 'bg-purple-50 text-purple-800 border border-purple-200'
+                    : 'bg-emerald-50 text-emerald-800 border border-emerald-200';
+                  return `<span class="px-1.5 py-0.5 rounded text-[10px] font-semibold ${cls}">${c}</span>`;
+                }).join(' ');
+
             html += `
               <tr class="hover:bg-slate-50 transition-colors">
                 <td class="py-2.5 px-4">
@@ -2022,6 +2034,7 @@
                 ${activeKyleCols.has('status') ? `<td class="py-2.5 px-3 text-center whitespace-nowrap">${statusBadge}</td>` : ''}
                 ${activeKyleCols.has('method') ? `<td class="py-2.5 px-3 text-center whitespace-nowrap">${methodBadge}</td>` : ''}
                 <td class="py-2.5 px-3 text-xs ${remarkColor} whitespace-nowrap">${p.kyleRemarks || 'Consistent Volume'}</td>
+                <td class="py-2.5 px-3 whitespace-nowrap"><div class="inline-flex items-center gap-1">${catHtml}</div></td>
                 <td class="py-2.5 px-3 text-center whitespace-nowrap">
                   <div class="inline-flex items-center border border-slate-300 rounded bg-white shadow-2xs">
                     <button onclick="adjustKyleForecast('${p.id}', -50)" class="px-1.5 py-0.5 text-slate-500 hover:bg-slate-100 hover:text-slate-800 font-bold border-r border-slate-200">−</button>
@@ -4407,11 +4420,12 @@
           expCols.has('status') ? 'Status' : null,
           expCols.has('method') ? 'Forecasting Method' : null
         ].filter(Boolean);
-        let csv = `Product Name,${optHdrs.join(',')},Velocity Remarks,Dec 2026 Forecast,Previous Forecast,Variance Units${mHdrs.length ? ',' + mHdrs.join(',') : ''}\n`;
+        let csv = `Product Name,${optHdrs.join(',')},Velocity Remarks,Category,Dec 2026 Forecast,Previous Forecast,Variance Units${mHdrs.length ? ',' + mHdrs.join(',') : ''}\n`;
         state.products.forEach(p => {
           if (!matchesKyleCategoryFilter(p, selCat)) return;
           const nOrBlank = (v) => (v === null || v === undefined) ? '' : v;
           const mVals = expMonths.map(mo => nOrBlank(getKyleProductMonthActual(p, mo, selCat)));
+          const visCatsStr = (Array.isArray(p.categories) ? p.categories : []).filter(c => selCat === null || selCat.has(c)).join(' / ');
           const optVals = [
             expCols.has('partCode') ? `"${p.partCode || ''}"` : null,
             expCols.has('pipCode') ? `"${p.pipCode || ''}"` : null,
@@ -4423,7 +4437,7 @@
             expCols.has('status') ? `"${(p.status || '').trim()}"` : null,
             expCols.has('method') ? `"${p.kyleMethod}M Moving Avg"` : null
           ].filter(x => x !== null);
-          csv += `"${p.name}",${optVals.join(',')},"${p.kyleRemarks || ''}",${p.dec2026Forecast},${p.prevForecastNov},${p.varianceUnits}${mVals.length ? ',' + mVals.join(',') : ''}\n`;
+          csv += `"${p.name}",${optVals.join(',')},"${p.kyleRemarks || ''}","${visCatsStr}",${p.dec2026Forecast},${p.prevForecastNov},${p.varianceUnits}${mVals.length ? ',' + mVals.join(',') : ''}\n`;
         });
         downloadBlob(csv, "Kyle_Commercial_Sales_Forecast.csv", "text/csv");
       }
