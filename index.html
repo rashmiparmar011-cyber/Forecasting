@@ -1047,6 +1047,8 @@
     }
 
     const DEFAULT_KYLE_MONTHS = ['2026.06', '2026.07', '2026.08', '2026.09', '2026.10', '2026.11'];
+    const DEFAULT_KYLE_HIDDEN_COLS = ['partCode', 'pipCode', 'cmo', 'status'];
+    const KYLE_OPTIONAL_COLS = ['partCode', 'pipCode', 'cmo', 'status', 'method'];
 
     function getPast3MIndex() {
       const byNormPart = {};
@@ -1220,7 +1222,7 @@
       },
       gridFilters: {
         kyle: {
-          method: 'ALL', priority: 'ALL', market: 'ALL', category: 'ALL', month: [...DEFAULT_KYLE_MONTHS], cols: [], name: 'ALL',
+          method: 'ALL', priority: 'ALL', market: 'ALL', category: 'ALL', month: [...DEFAULT_KYLE_MONTHS], cols: [...DEFAULT_KYLE_HIDDEN_COLS], name: 'ALL',
           partCode: 'ALL', pipCode: 'ALL', kyleRemarks: 'ALL', currency: 'ALL', customerPo: 'ALL'
         },
         khiloni: {
@@ -1465,7 +1467,7 @@
       const prods = state.products || [];
       const addUnique = (set, v) => { const s = String(v || '').trim(); if (s) set.add(s); };
       if (folder === 'kyle') {
-        const sets = { method: new Set(['6', '3']), priority: new Set(), market: new Set(), category: ['Retail', 'Hospital'], month: new Set(DEFAULT_KYLE_MONTHS), cols: ['partCode', 'pipCode', 'cmo', 'status', 'method'], name: new Set(), partCode: new Set(), pipCode: new Set(), kyleRemarks: new Set(), currency: new Set(), customerPo: new Set() };
+        const sets = { method: new Set(['6', '3']), priority: new Set(), market: new Set(), category: ['Retail', 'Hospital'], month: new Set(DEFAULT_KYLE_MONTHS), cols: [...KYLE_OPTIONAL_COLS], name: new Set(), partCode: new Set(), pipCode: new Set(), kyleRemarks: new Set(), currency: new Set(), customerPo: new Set() };
         prods.forEach(p => {
           addUnique(sets.priority, p.priority);
           addUnique(sets.market, p.market);
@@ -1609,11 +1611,16 @@
       return sum;
     }
 
-    function getSelectedKyleOptionalCols() {
-      const allCols = ['partCode', 'pipCode', 'cmo', 'status', 'method'];
+    function isKyleDefaultHiddenCols(val) {
+      if (!Array.isArray(val) || val.length !== DEFAULT_KYLE_HIDDEN_COLS.length) return false;
+      const set = new Set(val);
+      return DEFAULT_KYLE_HIDDEN_COLS.every(c => set.has(c));
+    }
+
+    function getVisibleKyleOptionalCols() {
       const raw = state.gridFilters && state.gridFilters.kyle ? state.gridFilters.kyle.cols : [];
-      if (raw === 'ALL') return new Set(allCols);
-      return new Set(Array.isArray(raw) ? raw : []);
+      const hidden = raw === 'ALL' ? new Set(KYLE_OPTIONAL_COLS) : new Set(Array.isArray(raw) ? raw : []);
+      return new Set(KYLE_OPTIONAL_COLS.filter(c => !hidden.has(c)));
     }
 
     function hasActiveGridFilter(folder) {
@@ -1621,7 +1628,7 @@
       return Object.keys(fMap).some(k => {
         if (folder === 'khiloni' && k === 'site') return Array.isArray(fMap[k]) ? !(fMap[k].length === 1 && fMap[k][0] === 'In-House') : fMap[k] !== 'In-House';
         if (folder === 'kyle' && k === 'month') return !isKyleDefaultMonths(fMap[k]);
-        if (folder === 'kyle' && k === 'cols') return fMap[k] === 'ALL' || (Array.isArray(fMap[k]) && fMap[k].length > 0);
+        if (folder === 'kyle' && k === 'cols') return !isKyleDefaultHiddenCols(fMap[k]);
         return fMap[k] && fMap[k] !== 'ALL';
       });
     }
@@ -1648,7 +1655,7 @@
           ${renderGridFilterChip('kyle', 'market', 'Market', opts.market)}
           ${renderGridFilterChip('kyle', 'category', 'Category', opts.category)}
           ${renderGridFilterChip('kyle', 'month', 'Month', opts.month)}
-          ${renderGridFilterChip('kyle', 'cols', 'Columns', opts.cols)}
+          ${renderGridFilterChip('kyle', 'cols', 'Hide Columns', opts.cols)}
           ${hasActiveGridFilter('kyle') ? `<button onclick="resetAllGridFilters('kyle')" class="px-2 py-1 text-[10px] font-semibold rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700">Reset Filters</button>` : ''}
           <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/80">
             <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
@@ -1725,7 +1732,7 @@
       if (folder === 'khiloni') {
         state.gridFilters.khiloni = { stockStatus: 'ALL', planStatus: 'ALL', site: ['In-House'], name: 'ALL', partCode: 'ALL', pipCode: 'ALL' };
       } else {
-        state.gridFilters.kyle = { method: 'ALL', priority: 'ALL', market: 'ALL', category: 'ALL', month: [...DEFAULT_KYLE_MONTHS], cols: [], name: 'ALL', partCode: 'ALL', pipCode: 'ALL', kyleRemarks: 'ALL', currency: 'ALL', customerPo: 'ALL' };
+        state.gridFilters.kyle = { method: 'ALL', priority: 'ALL', market: 'ALL', category: 'ALL', month: [...DEFAULT_KYLE_MONTHS], cols: [...DEFAULT_KYLE_HIDDEN_COLS], name: 'ALL', partCode: 'ALL', pipCode: 'ALL', kyleRemarks: 'ALL', currency: 'ALL', customerPo: 'ALL' };
       }
       refreshGridToolbarAndTable(folder);
     }
@@ -1928,7 +1935,7 @@
           const activeKyleMonths = getSelectedKyleActualMonths();
           const preKyleMonths = activeKyleMonths.filter(mo => mo < '2026.09');
           const postKyleMonths = activeKyleMonths.filter(mo => mo >= '2026.09');
-          const activeKyleCols = getSelectedKyleOptionalCols();
+          const activeKyleCols = getVisibleKyleOptionalCols();
           const kyleColSpan = 11 + activeKyleCols.size + activeKyleMonths.length;
           thead.innerHTML = `
             <tr>
@@ -4416,7 +4423,7 @@
         const expMonths = getSelectedKyleActualMonths();
         const preExpMonths = expMonths.filter(mo => mo < '2026.09');
         const postExpMonths = expMonths.filter(mo => mo >= '2026.09');
-        const expCols = getSelectedKyleOptionalCols();
+        const expCols = getVisibleKyleOptionalCols();
         const selCat = getGridFilterSelectedSet('kyle', 'category');
         const preHdrs = preExpMonths.map(mo => formatSalesMonth(mo));
         const postHdrs = postExpMonths.map(mo => formatSalesMonth(mo));
