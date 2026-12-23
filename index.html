@@ -1104,7 +1104,7 @@
           planStatus,
           qtyUnderRelease,
           monthlyPlan: ov.monthlyPlan ? { ...autoPlan, ...ov.monthlyPlan } : autoPlan,
-          categories: p3 ? [...p3.cats] : [],
+          categories: p3 ? ['Retail', 'Hospital'].filter(c => p3.cats.has(c)) : [],
           monthlyActuals: p3 ? roundMap(p3.total) : null,
           monthlyActualsByCat: p3 ? { Retail: roundMap(p3.byCat.Retail), Hospital: roundMap(p3.byCat.Hospital) } : null,
           sep26Qty: p3 ? Math.round(p3.total['2026.09'] || 0) : null,
