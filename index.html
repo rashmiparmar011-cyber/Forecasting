@@ -2012,7 +2012,7 @@
             const visCats = (Array.isArray(p.categories) ? p.categories : []).filter(c => selCat === null || selCat.has(c));
             const catHtml = visCats.length === 0
               ? '<span class="text-slate-300">—</span>'
-              : visCats.map(c => {
+              : visCats.slice(0, 1).map(c => {
                   const cls = c === 'Hospital'
                     ? 'bg-purple-50 text-purple-800 border border-purple-200'
                     : 'bg-emerald-50 text-emerald-800 border border-emerald-200';
@@ -4425,7 +4425,7 @@
           if (!matchesKyleCategoryFilter(p, selCat)) return;
           const nOrBlank = (v) => (v === null || v === undefined) ? '' : v;
           const mVals = expMonths.map(mo => nOrBlank(getKyleProductMonthActual(p, mo, selCat)));
-          const visCatsStr = (Array.isArray(p.categories) ? p.categories : []).filter(c => selCat === null || selCat.has(c)).join(' / ');
+          const visCatsStr = ((Array.isArray(p.categories) ? p.categories : []).filter(c => selCat === null || selCat.has(c))[0]) || '';
           const optVals = [
             expCols.has('partCode') ? `"${p.partCode || ''}"` : null,
             expCols.has('pipCode') ? `"${p.pipCode || ''}"` : null,
