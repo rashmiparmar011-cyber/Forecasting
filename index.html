@@ -1053,35 +1053,75 @@
     function getPast3MIndex() {
       const byNormPart = {};
       const byPip = {};
+      const byNormPip = {};
       const allMonths = new Set(DEFAULT_KYLE_MONTHS);
-      const prods = (typeof MTD_SALES_DATA !== 'undefined' && Array.isArray(MTD_SALES_DATA.products)) ? MTD_SALES_DATA.products : [];
-      const addRecord = (map, key, mObj, cat) => {
+      const allMarkets = new Set(['UK']);
+      const normPip = (x) => String(x || '').replace(/-/g, '').trim();
+
+      const addRecord = (map, key, mo, q, mkt, cat) => {
         if (!key) return;
-        if (!map[key]) map[key] = { total: {}, byCat: { Retail: {}, Hospital: {} }, cats: new Set() };
+        if (!map[key]) map[key] = { total: {}, byCat: { Retail: {}, Hospital: {} }, byMktCat: {}, cats: new Set(), mkts: new Set(), mktCatPairs: new Set() };
+        const bucket = map[key];
         const validCat = (cat === 'Retail' || cat === 'Hospital') ? cat : null;
-        if (validCat) map[key].cats.add(validCat);
-        Object.keys(mObj).forEach(mo => {
-          allMonths.add(mo);
-          const q = Number((mObj[mo] && mObj[mo].q) || 0);
-          map[key].total[mo] = (map[key].total[mo] || 0) + q;
-          if (validCat) {
-            map[key].byCat[validCat][mo] = (map[key].byCat[validCat][mo] || 0) + q;
+        const catKey = validCat || 'Other';
+        const mktKey = (mkt && mkt !== '#N/A') ? String(mkt).trim() : 'UK';
+        if (validCat) bucket.cats.add(validCat);
+        bucket.mkts.add(mktKey);
+        if (validCat) bucket.mktCatPairs.add(`${mktKey}|${validCat}`);
+        allMonths.add(mo);
+        allMarkets.add(mktKey);
+        bucket.total[mo] = (bucket.total[mo] || 0) + q;
+        if (validCat) bucket.byCat[validCat][mo] = (bucket.byCat[validCat][mo] || 0) + q;
+        if (!bucket.byMktCat[mktKey]) bucket.byMktCat[mktKey] = { Retail: {}, Hospital: {}, Other: {} };
+        bucket.byMktCat[mktKey][catKey][mo] = (bucket.byMktCat[mktKey][catKey][mo] || 0) + q;
+      };
+
+      const hasCube = typeof MTD_SALES_DATA !== 'undefined' && MTD_SALES_DATA.cubeDims && Array.isArray(MTD_SALES_DATA.cubeRows);
+      if (hasCube) {
+        const dims = MTD_SALES_DATA.cubeDims;
+        (dims.k || []).forEach(mk => {
+          const s = String(mk || '').trim();
+          if (s && s !== '#N/A') allMarkets.add(s);
+        });
+        MTD_SALES_DATA.cubeRows.forEach(r => {
+          const mo = dims.m && dims.m[r[0]];
+          if (!mo) return;
+          const mkt = (dims.k && dims.k[r[3]]) || 'UK';
+          const cat = (dims.c && dims.c[r[4]]) || '';
+          const pip = (dims.i && r[6] < dims.i.length) ? String(dims.i[r[6]] || '').trim() : '';
+          const part = (dims.n && r[7] < dims.n.length) ? String(dims.n[r[7]] || '').trim() : '';
+          const q = Number(r[8] || 0);
+          addRecord(byNormPart, normLicencePartCode(part), mo, q, mkt, cat);
+          if (pip && pip !== '#N/A') {
+            addRecord(byPip, pip, mo, q, mkt, cat);
+            addRecord(byNormPip, normPip(pip), mo, q, mkt, cat);
           }
         });
-      };
-      prods.forEach(sp => {
-        const mObj = sp.months || {};
-        if (Object.keys(mObj).length === 0) return;
-        addRecord(byNormPart, normLicencePartCode(sp.partNo), mObj, sp.category);
-        if (sp.pipCode && sp.pipCode !== '#N/A') addRecord(byPip, sp.pipCode, mObj, sp.category);
-      });
-      return { byNormPart, byPip, months: [...allMonths].sort((a, b) => b.localeCompare(a)) };
+      } else {
+        const prods = (typeof MTD_SALES_DATA !== 'undefined' && Array.isArray(MTD_SALES_DATA.products)) ? MTD_SALES_DATA.products : [];
+        prods.forEach(sp => {
+          const mObj = sp.months || {};
+          if (Object.keys(mObj).length === 0) return;
+          const np = normLicencePartCode(sp.partNo);
+          const pip = sp.pipCode && sp.pipCode !== '#N/A' ? String(sp.pipCode).trim() : '';
+          Object.keys(mObj).forEach(mo => {
+            const q = Number((mObj[mo] && mObj[mo].q) || 0);
+            addRecord(byNormPart, np, mo, q, sp.market, sp.category);
+            if (pip) {
+              addRecord(byPip, pip, mo, q, sp.market, sp.category);
+              addRecord(byNormPip, normPip(pip), mo, q, sp.market, sp.category);
+            }
+          });
+        });
+      }
+      return { byNormPart, byPip, byNormPip, months: [...allMonths].sort((a, b) => b.localeCompare(a)), markets: [...allMarkets] };
     }
 
     function buildInitialProducts() {
       if (typeof UNIFIED_PRODUCTS === 'undefined') return [];
       const savedMap = loadProductionEdits();
       const past3Idx = getPast3MIndex();
+      const normPip = (x) => String(x || '').replace(/-/g, '').trim();
       return JSON.parse(JSON.stringify(UNIFIED_PRODUCTS)).map(p => {
         const rule = (typeof KYLE_RULES !== 'undefined' && p.pipCode && KYLE_RULES[p.pipCode]) ? KYLE_RULES[p.pipCode] : null;
         const baseDemand = p.nov2026Forecast || 1000;
@@ -1098,8 +1138,22 @@
         const lic = getLicenceMetricsForProduct(p);
         const poArr = lic && Array.isArray(lic.customerPoNos) ? lic.customerPoNos : [];
         const np = normLicencePartCode(p.partCode);
-        const p3 = (p.pipCode && past3Idx.byPip[p.pipCode]) || (np && past3Idx.byNormPart[np]) || null;
+        const p3 = (p.pipCode && past3Idx.byPip[p.pipCode]) || (p.pipCode && past3Idx.byNormPip[normPip(p.pipCode)]) || (np && past3Idx.byNormPart[np]) || null;
         const roundMap = (obj) => obj ? Object.fromEntries(Object.entries(obj).map(([k, v]) => [k, Math.round(v)])) : {};
+        const roundByMktCat = (obj) => {
+          if (!obj) return null;
+          const out = {};
+          Object.keys(obj).forEach(mk => {
+            out[mk] = {
+              Retail: roundMap(obj[mk].Retail),
+              Hospital: roundMap(obj[mk].Hospital),
+              Other: roundMap(obj[mk].Other)
+            };
+          });
+          return out;
+        };
+        const mktSet = new Set([String(p.market || 'UK').trim()]);
+        if (p3 && p3.mkts) p3.mkts.forEach(mk => mktSet.add(mk));
 
         return {
           ...p,
@@ -1108,9 +1162,12 @@
           planStatus,
           qtyUnderRelease,
           monthlyPlan: ov.monthlyPlan ? { ...autoPlan, ...ov.monthlyPlan } : autoPlan,
+          markets: [...mktSet],
+          mktCatPairs: p3 ? [...p3.mktCatPairs] : [],
           categories: p3 ? ['Retail', 'Hospital'].filter(c => p3.cats.has(c)) : [],
           monthlyActuals: p3 ? roundMap(p3.total) : null,
           monthlyActualsByCat: p3 ? { Retail: roundMap(p3.byCat.Retail), Hospital: roundMap(p3.byCat.Hospital) } : null,
+          monthlyActualsByMktCat: p3 ? roundByMktCat(p3.byMktCat) : null,
           sep26Qty: p3 ? Math.round(p3.total['2026.09'] || 0) : null,
           oct26Qty: p3 ? Math.round(p3.total['2026.10'] || 0) : null,
           nov26Qty: p3 ? Math.round(p3.total['2026.11'] || 0) : null,
@@ -1468,9 +1525,16 @@
       const addUnique = (set, v) => { const s = String(v || '').trim(); if (s) set.add(s); };
       if (folder === 'kyle') {
         const sets = { method: new Set(['6', '3']), priority: new Set(), market: new Set(), category: ['Retail', 'Hospital'], month: new Set(DEFAULT_KYLE_MONTHS), cols: [...KYLE_OPTIONAL_COLS], name: new Set(), partCode: new Set(), pipCode: new Set(), kyleRemarks: new Set(), currency: new Set(), customerPo: new Set() };
+        if (typeof MTD_SALES_DATA !== 'undefined' && MTD_SALES_DATA.cubeDims && Array.isArray(MTD_SALES_DATA.cubeDims.k)) {
+          MTD_SALES_DATA.cubeDims.k.forEach(mk => {
+            const s = String(mk || '').trim();
+            if (s && s !== '#N/A') sets.market.add(s);
+          });
+        }
         prods.forEach(p => {
           addUnique(sets.priority, p.priority);
           addUnique(sets.market, p.market);
+          if (Array.isArray(p.markets)) p.markets.forEach(mk => addUnique(sets.market, mk));
           if (p.monthlyActuals) Object.keys(p.monthlyActuals).forEach(mo => addUnique(sets.month, mo));
           addUnique(sets.name, p.name);
           addUnique(sets.partCode, p.partCode);
@@ -1485,6 +1549,7 @@
           if (k === 'method') arr.sort((a, b) => Number(b) - Number(a));
           else if (k === 'priority') arr.sort((a, b) => Number(a) - Number(b));
           else if (k === 'month') arr.sort((a, b) => b.localeCompare(a));
+          else if (k === 'market') arr.sort((a, b) => formatGridOptionLabel('kyle', 'market', a).localeCompare(formatGridOptionLabel('kyle', 'market', b)));
           else if (k !== 'cols' && k !== 'category') arr.sort((a, b) => a.localeCompare(b));
           out[k] = arr;
         });
@@ -1597,18 +1662,46 @@
       return [...arr].filter(Boolean).sort((a, b) => a.localeCompare(b));
     }
 
-    function matchesKyleCategoryFilter(p, selCat) {
-      if (selCat === null) return true;
+    function matchesKyleMarketAndCategory(p, selMkt, selCat) {
+      const pMkts = Array.isArray(p.markets) ? p.markets : [String(p.market || '').trim()];
       const pCats = Array.isArray(p.categories) ? p.categories : [];
-      return pCats.some(c => selCat.has(c));
+      if (selMkt !== null && !pMkts.some(m => selMkt.has(m))) return false;
+      if (selCat !== null && !pCats.some(c => selCat.has(c))) return false;
+      if (selMkt !== null && selCat !== null && Array.isArray(p.mktCatPairs) && p.mktCatPairs.length > 0) {
+        return p.mktCatPairs.some(pair => {
+          const parts = pair.split('|');
+          return selMkt.has(parts[0]) && selCat.has(parts[1]);
+        });
+      }
+      return true;
     }
 
-    function getKyleProductMonthActual(p, mo, selCat) {
+    function getKyleProductMonthActual(p, mo, selCat, selMkt = null) {
       if (!p.monthlyActuals) return null;
-      if (selCat === null || selCat.size >= 2) return p.monthlyActuals[mo] || 0;
+      const allMkts = selMkt === null || (latestGridOptions.kyle && latestGridOptions.kyle.market && selMkt.size >= latestGridOptions.kyle.market.length);
+      const allCats = selCat === null || selCat.size >= 2;
+      if (allMkts && allCats) return p.monthlyActuals[mo] || 0;
+      if (allMkts || !p.monthlyActualsByMktCat) {
+        let sum = 0;
+        if (selCat) selCat.forEach(c => { sum += (p.monthlyActualsByCat && p.monthlyActualsByCat[c] && p.monthlyActualsByCat[c][mo]) || 0; });
+        return sum;
+      }
       let sum = 0;
-      selCat.forEach(c => { sum += (p.monthlyActualsByCat && p.monthlyActualsByCat[c] && p.monthlyActualsByCat[c][mo]) || 0; });
+      const catKeys = allCats ? ['Retail', 'Hospital', 'Other'] : [...selCat];
+      selMkt.forEach(mk => {
+        const mBucket = p.monthlyActualsByMktCat[mk];
+        if (!mBucket) return;
+        catKeys.forEach(ck => { sum += (mBucket[ck] && mBucket[ck][mo]) || 0; });
+      });
       return sum;
+    }
+
+    function getKyleDisplayMarket(p, selMkt) {
+      const defMkt = String(p.market || 'UK').trim();
+      if (selMkt === null || selMkt.has(defMkt)) return defMkt;
+      const pMkts = Array.isArray(p.markets) ? p.markets : [];
+      const matched = pMkts.filter(m => selMkt.has(m));
+      return matched.length > 0 ? matched.join(', ') : defMkt;
     }
 
     function isKyleDefaultHiddenCols(val) {
@@ -1970,9 +2063,8 @@
           const selCat = getGridFilterSelectedSet('kyle', 'category');
 
           const filtered = state.products.filter(p => {
-            if (selMkt !== null && !selMkt.has(String(p.market || '').trim())) return false;
             if (selMethod !== null && !selMethod.has(String(p.kyleMethod || '').trim())) return false;
-            if (!matchesKyleCategoryFilter(p, selCat)) return false;
+            if (!matchesKyleMarketAndCategory(p, selMkt, selCat)) return false;
 
             if (search) {
               const m = p.name.toLowerCase().includes(search) ||
@@ -1980,6 +2072,7 @@
                 (p.partCode && p.partCode.toLowerCase().includes(search)) ||
                 (p.cmo && p.cmo.toLowerCase().includes(search)) ||
                 (p.status && p.status.toLowerCase().includes(search)) ||
+                (Array.isArray(p.markets) && p.markets.join(' ').toLowerCase().includes(search)) ||
                 (Array.isArray(p.categories) && p.categories.join(' ').toLowerCase().includes(search)) ||
                 (p.kyleRemarks && p.kyleRemarks.toLowerCase().includes(search));
               if (!m) return false;
@@ -2040,13 +2133,13 @@
                 <td class="py-2.5 px-3 text-slate-600 text-xs whitespace-nowrap">${p.packSize || '-'}</td>
                 ${activeKyleCols.has('cmo') ? `<td class="py-2.5 px-3 text-slate-700 text-xs whitespace-nowrap">${p.cmo || (p.isInHouse ? 'In-house' : '-')}</td>` : ''}
                 <td class="py-2.5 px-3 text-center font-mono text-slate-600 text-xs whitespace-nowrap">${p.priority || '-'}</td>
-                <td class="py-2.5 px-3 text-slate-700 font-semibold whitespace-nowrap">${p.market}</td>
+                <td class="py-2.5 px-3 text-slate-700 font-semibold whitespace-nowrap">${getKyleDisplayMarket(p, selMkt)}</td>
                 <td class="py-2.5 px-3 text-right font-mono text-slate-600 whitespace-nowrap">${p.batchSize ? Number(p.batchSize).toLocaleString() : '-'}</td>
                 ${activeKyleCols.has('status') ? `<td class="py-2.5 px-3 text-center whitespace-nowrap">${statusBadge}</td>` : ''}
                 ${activeKyleCols.has('method') ? `<td class="py-2.5 px-3 text-center whitespace-nowrap">${methodBadge}</td>` : ''}
                 <td class="py-2.5 px-3 text-xs ${remarkColor} whitespace-nowrap">${p.kyleRemarks || 'Consistent Volume'}</td>
                 ${preKyleMonths.map(mo => {
-                  const val = getKyleProductMonthActual(p, mo, selCat);
+                  const val = getKyleProductMonthActual(p, mo, selCat, selMkt);
                   return `<td class="py-2.5 px-3 text-right font-mono text-slate-600 whitespace-nowrap">${fmtLicQty(val)}</td>`;
                 }).join('')}
                 <td class="py-2.5 px-3 whitespace-nowrap"><div class="inline-flex items-center gap-1">${catHtml}</div></td>
@@ -2058,7 +2151,7 @@
                   </div>
                 </td>
                 ${postKyleMonths.map(mo => {
-                  const val = getKyleProductMonthActual(p, mo, selCat);
+                  const val = getKyleProductMonthActual(p, mo, selCat, selMkt);
                   return `<td class="py-2.5 px-3 text-right font-mono text-slate-600 whitespace-nowrap">${fmtLicQty(val)}</td>`;
                 }).join('')}
                 <td class="py-2.5 px-3 text-right font-mono text-slate-400 whitespace-nowrap">${p.prevForecastNov.toLocaleString()}</td>
@@ -4424,6 +4517,7 @@
         const preExpMonths = expMonths.filter(mo => mo < '2026.09');
         const postExpMonths = expMonths.filter(mo => mo >= '2026.09');
         const expCols = getVisibleKyleOptionalCols();
+        const selMkt = getGridFilterSelectedSet('kyle', 'market');
         const selCat = getGridFilterSelectedSet('kyle', 'category');
         const preHdrs = preExpMonths.map(mo => formatSalesMonth(mo));
         const postHdrs = postExpMonths.map(mo => formatSalesMonth(mo));
@@ -4440,10 +4534,10 @@
         ].filter(Boolean);
         let csv = `Product Name,${optHdrs.join(',')},Velocity Remarks${preHdrs.length ? ',' + preHdrs.join(',') : ''},Category,Dec 2026 Forecast${postHdrs.length ? ',' + postHdrs.join(',') : ''},Previous Forecast,Variance Units\n`;
         state.products.forEach(p => {
-          if (!matchesKyleCategoryFilter(p, selCat)) return;
+          if (!matchesKyleMarketAndCategory(p, selMkt, selCat)) return;
           const nOrBlank = (v) => (v === null || v === undefined) ? '' : v;
-          const preVals = preExpMonths.map(mo => nOrBlank(getKyleProductMonthActual(p, mo, selCat)));
-          const postVals = postExpMonths.map(mo => nOrBlank(getKyleProductMonthActual(p, mo, selCat)));
+          const preVals = preExpMonths.map(mo => nOrBlank(getKyleProductMonthActual(p, mo, selCat, selMkt)));
+          const postVals = postExpMonths.map(mo => nOrBlank(getKyleProductMonthActual(p, mo, selCat, selMkt)));
           const visCatsStr = ((Array.isArray(p.categories) ? p.categories : []).filter(c => selCat === null || selCat.has(c))[0]) || '';
           const optVals = [
             expCols.has('partCode') ? `"${p.partCode || ''}"` : null,
@@ -4451,7 +4545,7 @@
             `"${p.packSize || ''}"`,
             expCols.has('cmo') ? `"${p.cmo || (p.isInHouse ? 'In-house' : '')}"` : null,
             `"${p.priority || ''}"`,
-            `"${p.market}"`,
+            `"${getKyleDisplayMarket(p, selMkt)}"`,
             p.batchSize || 0,
             expCols.has('status') ? `"${(p.status || '').trim()}"` : null,
             expCols.has('method') ? `"${p.kyleMethod}M Moving Avg"` : null
