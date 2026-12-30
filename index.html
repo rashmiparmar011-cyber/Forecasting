@@ -163,6 +163,15 @@
           <span>Production Forecast</span>
         </button>
 
+        <button onclick="switchView('rm_pm')" id="navRmPmPlan"
+          class="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg font-medium transition-all text-slate-400 hover:text-white hover:bg-slate-800/60">
+          <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+          </svg>
+          <span>RM-PM Planning</span>
+        </button>
+
       </div>
 
       <!-- User Profile Card in Sidebar Footer -->
@@ -527,6 +536,37 @@
       </button>
     </div>
 
+  </div>
+
+  <!-- SLIDE-OVER RM-PM MATERIAL / BATCH / BOM INSPECTION DRAWER -->
+  <div id="rmpmDrawer"
+    class="fixed inset-y-0 right-0 z-50 w-full max-w-2xl bg-white shadow-2xl border-l border-slate-200 transform translate-x-full transition-transform duration-300 flex flex-col">
+    <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+      <div class="min-w-0 pr-4">
+        <div class="flex items-center gap-2 mb-0.5">
+          <span id="rmpmDrawerTypeBadge" class="px-2 py-0.5 text-[10px] font-bold rounded border bg-indigo-50 text-indigo-700 border-indigo-200">RM</span>
+          <span id="rmpmDrawerIng" class="text-sm font-bold font-mono text-slate-900 truncate">INGREDIENT</span>
+          <span id="rmpmDrawerCommentBadge" class="px-2 py-0.5 text-[10px] font-semibold rounded border bg-amber-50 text-amber-800 border-amber-200">PR to be raised</span>
+        </div>
+        <p id="rmpmDrawerDesc" class="text-xs text-slate-600 truncate">Material Description</p>
+      </div>
+      <button onclick="closeDrawer()"
+        class="text-slate-400 hover:text-slate-700 p-1.5 rounded-lg hover:bg-slate-200/60 transition-colors">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+    <div id="rmpmDrawerBody" class="flex-1 overflow-y-auto p-6 space-y-5 text-xs">
+      <!-- Dynamically populated by openRmPmDrawer() -->
+    </div>
+    <div class="p-3 border-t border-slate-200 bg-slate-50 flex items-center justify-between">
+      <span class="text-[11px] text-slate-500">Source: Harshada RM-PM Workbooks (<code>finaly_done</code> &amp; <code>RM_PM_2026-10-12</code>)</span>
+      <button onclick="closeDrawer()"
+        class="px-3.5 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-semibold">
+        Close
+      </button>
+    </div>
   </div>
 
   <!-- TOAST NOTIFICATION CONTAINER -->
@@ -989,6 +1029,7 @@
   <!-- LOAD UNIFIED DATASET -->
   <script src="data.js?v=2"></script>
   <script src="sales_data.js?v=5"></script>
+  <script src="rmpm_data.js?v=1"></script>
 
   <!-- APPLICATION CONTROLLER JAVASCRIPT -->
   <script>
@@ -1259,11 +1300,16 @@
       };
     }
 
+    const DEFAULT_RMPM_MONTHS = ["Sep '26", "Oct '26", "Nov '26", "Dec '26", "Jan '27", "Feb '27"];
+
     const state = {
       currentUser: null, // 'khiloni', 'kyle'
-      activeFolder: 'khiloni', // 'sales_report', 'khiloni', 'kyle'
+      activeFolder: 'khiloni', // 'sales_report', 'khiloni', 'kyle', 'rm_pm'
       activeSubView: 'rough_cut', // 'rough_cut', 'stock_alerts', 'sales_forecast', 'unlaunched'
       salesSubView: 'pivot_report', // 'pivot_report', 'product_summary', 'transactions'
+      rmpmSubView: 'detail', // 'detail' | 'summary'
+      rmpmDetailMode: 'materials', // 'materials' | 'batches' | 'demands'
+      rmpmGranularity: 'monthly', // 'monthly' | 'weekly'
       salesMetric: 'rev', // 'rev' | 'qty'
       salesPivotRange: '4m', // '4m' | 'all'
       pivotConfigs: {
@@ -1285,6 +1331,12 @@
         khiloni: {
           stockStatus: 'ALL', planStatus: 'ALL', site: ['In-House'],
           name: 'ALL', partCode: 'ALL', pipCode: 'ALL'
+        },
+        rmpm_detail: {
+          type: 'ALL', qcStatus: 'ALL', comment: 'ALL', month: [...DEFAULT_RMPM_MONTHS]
+        },
+        rmpm_summary: {
+          type: 'ALL', comment: 'ALL', poStatus: 'ALL', oosState: 'ALL', month: [...DEFAULT_RMPM_MONTHS]
         }
       },
       hasProductionEdits: Object.keys(loadProductionEdits()).length > 0,
@@ -1364,13 +1416,14 @@
       document.getElementById('loginModal').classList.remove('hidden');
     }
 
-    // Switch View between Sales Report, Sales Forecast (Kyle), and Production Forecast (Khiloni)
+    // Switch View between Sales Report, Sales Forecast (Kyle), Production Forecast (Khiloni), and RM-PM Planning
     function switchView(folder) {
       state.activeFolder = folder || 'khiloni';
 
       const navSalesReport = document.getElementById('navSalesReport');
       const navKhiloni = document.getElementById('navKhiloniPlan');
       const navKyle = document.getElementById('navKyleForecast');
+      const navRmPm = document.getElementById('navRmPmPlan');
       const pageTitle = document.getElementById('pageTitle');
       const syncBtn = document.getElementById('syncProductionBtn');
       const syncSalesBtn = document.getElementById('syncSalesToForecastBtn');
@@ -1384,6 +1437,7 @@
       if (navSalesReport) navSalesReport.className = state.activeFolder === 'sales_report' ? activeNavClass : inactiveNavClass;
       if (navKyle) navKyle.className = state.activeFolder === 'kyle' ? activeNavClass : inactiveNavClass;
       if (navKhiloni) navKhiloni.className = state.activeFolder === 'khiloni' ? activeNavClass : inactiveNavClass;
+      if (navRmPm) navRmPm.className = state.activeFolder === 'rm_pm' ? activeNavClass : inactiveNavClass;
 
       if (state.activeFolder === 'sales_report') {
         if (pageTitle) pageTitle.innerText = 'Sales Report';
@@ -1397,6 +1451,13 @@
         if (mainTableContainer) mainTableContainer.classList.remove('hidden');
         if (pivotWorkspace) pivotWorkspace.classList.add('hidden');
         if (searchInput) searchInput.placeholder = 'Search product, PIP code, or part code...';
+      } else if (state.activeFolder === 'rm_pm') {
+        if (pageTitle) pageTitle.innerText = 'RM-PM Planning';
+        if (syncBtn) syncBtn.classList.add('hidden');
+        if (syncSalesBtn) syncSalesBtn.classList.add('hidden');
+        if (mainTableContainer) mainTableContainer.classList.remove('hidden');
+        if (pivotWorkspace) pivotWorkspace.classList.add('hidden');
+        if (searchInput) searchInput.placeholder = 'Search ingredient, part description, license, PIP2, PO no, or lot batch...';
       } else {
         if (pageTitle) pageTitle.innerText = 'Sales Forecast';
         if (syncBtn) syncBtn.classList.remove('hidden');
@@ -1431,6 +1492,9 @@
             </button>
           ` : ''}
         `;
+      } else if (state.activeFolder === 'rm_pm') {
+        openGridFilterKey = null;
+        renderGridMultiFilterBar(container, getActiveGridFilterFolder());
       } else if (state.activeFolder === 'khiloni') {
         openGridFilterKey = null;
         renderGridMultiFilterBar(container, 'khiloni');
@@ -1440,9 +1504,14 @@
       }
     }
 
+    function getActiveGridFilterFolder() {
+      if (state.activeFolder === 'rm_pm') return state.rmpmSubView === 'summary' ? 'rmpm_summary' : 'rmpm_detail';
+      return state.activeFolder === 'khiloni' ? 'khiloni' : 'kyle';
+    }
+
     let openGridFilterKey = null;
     let gridFilterSearchMap = {};
-    let latestGridOptions = { kyle: {}, khiloni: {} };
+    let latestGridOptions = { kyle: {}, khiloni: {}, rmpm_detail: {}, rmpm_summary: {} };
 
     function escFilterAttr(s) {
       return String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -1521,6 +1590,41 @@
     }
 
     function computeGridFilterOptions(folder) {
+      if (folder === 'rmpm_detail' || folder === 'rmpm_summary') {
+        const rmData = typeof RM_PM_DATA !== 'undefined' ? RM_PM_DATA : { summaryRows: [], detailRows: [], monthGroups: [] };
+        const months = (rmData.monthGroups || []).map(g => g.label);
+        if (folder === 'rmpm_detail') {
+          const qcSet = new Set(['Full Tested', 'Under Testing', 'Partial Tested', 'Re-Tested', 'Sampled', 'Pending', 'Tested', 'Unassigned', 'No Batch Data']);
+          const cmtSet = new Set();
+          (rmData.detailRows || []).forEach(r => {
+            if (r.comment) cmtSet.add(r.comment);
+            if (Array.isArray(r.batches)) r.batches.forEach(b => { if (b.status) qcSet.add(b.status); });
+          });
+          const out = {
+            type: ['RM', 'PM'],
+            qcStatus: [...qcSet],
+            comment: [...cmtSet].sort(),
+            month: months
+          };
+          latestGridOptions.rmpm_detail = out;
+          return out;
+        }
+        const cmtSet = new Set();
+        const poStatSet = new Set(['Delay', 'On Time', 'Early', 'No Open PO']);
+        (rmData.summaryRows || []).forEach(r => {
+          if (r.comment) cmtSet.add(r.comment);
+          if (r.poStatus) poStatSet.add(r.poStatus);
+        });
+        const out = {
+          type: ['RM', 'PM'],
+          comment: [...cmtSet].sort(),
+          poStatus: [...poStatSet],
+          oosState: ['Out of Stock (2026)', 'Out of Stock (2027)', 'Out of Stock (2028+)', '6M Deficit (< 0)', 'No OOS Date'],
+          month: months
+        };
+        latestGridOptions.rmpm_summary = out;
+        return out;
+      }
       const prods = state.products || [];
       const addUnique = (set, v) => { const s = String(v || '').trim(); if (s) set.add(s); };
       if (folder === 'kyle') {
@@ -1716,12 +1820,19 @@
       return new Set(KYLE_OPTIONAL_COLS.filter(c => !hidden.has(c)));
     }
 
+    function isRmPmDefaultMonths(val) {
+      if (!Array.isArray(val) || val.length !== DEFAULT_RMPM_MONTHS.length) return false;
+      const set = new Set(val);
+      return DEFAULT_RMPM_MONTHS.every(m => set.has(m));
+    }
+
     function hasActiveGridFilter(folder) {
       const fMap = state.gridFilters[folder] || {};
       return Object.keys(fMap).some(k => {
         if (folder === 'khiloni' && k === 'site') return Array.isArray(fMap[k]) ? !(fMap[k].length === 1 && fMap[k][0] === 'In-House') : fMap[k] !== 'In-House';
         if (folder === 'kyle' && k === 'month') return !isKyleDefaultMonths(fMap[k]);
         if (folder === 'kyle' && k === 'cols') return !isKyleDefaultHiddenCols(fMap[k]);
+        if ((folder === 'rmpm_detail' || folder === 'rmpm_summary') && k === 'month') return !isRmPmDefaultMonths(fMap[k]);
         return fMap[k] && fMap[k] !== 'ALL';
       });
     }
@@ -1730,7 +1841,40 @@
       if (!container) container = document.getElementById('dynamicFilters');
       if (!container) return;
       const opts = computeGridFilterOptions(folder);
-      if (folder === 'khiloni') {
+      if (folder === 'rmpm_detail' || folder === 'rmpm_summary') {
+        const subBtnActive = "px-2.5 py-1 text-xs font-semibold rounded-md bg-white text-slate-900 shadow-2xs";
+        const subBtnInactive = "px-2.5 py-1 text-xs font-medium rounded-md text-slate-500 hover:text-slate-900";
+        const isDetail = state.rmpmSubView !== 'summary';
+        const modeBar = isDetail ? `
+          <div class="inline-flex items-center p-0.5 rounded-lg bg-amber-50/70 border border-amber-200/80">
+            <button onclick="setRmPmDetailMode('materials')" class="px-2 py-1 text-[11px] rounded-md ${state.rmpmDetailMode === 'materials' ? 'bg-white text-amber-950 font-semibold shadow-2xs' : 'text-amber-800 hover:text-amber-950 font-medium'}">Materials &amp; Stock</button>
+            <button onclick="setRmPmDetailMode('batches')" class="px-2 py-1 text-[11px] rounded-md ${state.rmpmDetailMode === 'batches' ? 'bg-white text-amber-950 font-semibold shadow-2xs' : 'text-amber-800 hover:text-amber-950 font-medium'}">Batches / Lots</button>
+            <button onclick="setRmPmDetailMode('demands')" class="px-2 py-1 text-[11px] rounded-md ${state.rmpmDetailMode === 'demands' ? 'bg-white text-amber-950 font-semibold shadow-2xs' : 'text-amber-800 hover:text-amber-950 font-medium'}">SKU Demand Links</button>
+          </div>
+          ${state.rmpmDetailMode === 'materials' ? `
+            <div class="inline-flex items-center p-0.5 rounded-lg bg-slate-100 border border-slate-200" title="Switch stock horizon granularity">
+              <button onclick="setRmPmGranularity('monthly')" class="px-2 py-1 text-[11px] rounded-md ${state.rmpmGranularity !== 'weekly' ? 'bg-white text-slate-900 font-semibold shadow-2xs' : 'text-slate-500 hover:text-slate-900 font-medium'}">Monthly</button>
+              <button onclick="setRmPmGranularity('weekly')" class="px-2 py-1 text-[11px] rounded-md ${state.rmpmGranularity === 'weekly' ? 'bg-white text-slate-900 font-semibold shadow-2xs' : 'text-slate-500 hover:text-slate-900 font-medium'}">Weekly</button>
+            </div>
+          ` : ''}
+        ` : '';
+
+        container.innerHTML = `
+          <div class="inline-flex items-center p-0.5 rounded-lg bg-slate-100 border border-slate-200">
+            <button onclick="setRmPmSubView('detail')" class="${isDetail ? subBtnActive : subBtnInactive}">RM-PM Detail</button>
+            <button onclick="setRmPmSubView('summary')" class="${!isDetail ? subBtnActive : subBtnInactive}">RM-PM Summary</button>
+          </div>
+          ${modeBar}
+          ${renderGridFilterChip(folder, 'type', 'RM/PM', opts.type)}
+          ${isDetail ? renderGridFilterChip(folder, 'qcStatus', 'QC Status', opts.qcStatus) : ''}
+          ${renderGridFilterChip(folder, 'comment', 'Action', opts.comment)}
+          ${!isDetail ? renderGridFilterChip(folder, 'poStatus', 'PO Status', opts.poStatus) : ''}
+          ${!isDetail ? renderGridFilterChip(folder, 'oosState', 'OOS Risk', opts.oosState) : ''}
+          ${(isDetail && state.rmpmDetailMode === 'batches') ? '' : renderGridFilterChip(folder, 'month', 'Months', opts.month)}
+          ${hasActiveGridFilter(folder) ? `<button onclick="resetAllGridFilters('${folder}')" class="px-2 py-1 text-[10px] font-semibold rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700">Reset Filters</button>` : ''}
+          <div id="rmpmStatsBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-800 border border-amber-200/80"></div>
+        `;
+      } else if (folder === 'khiloni') {
         container.innerHTML = `
           ${renderGridFilterChip('khiloni', 'stockStatus', 'Stock Status', opts.stockStatus)}
           ${renderGridFilterChip('khiloni', 'planStatus', 'Plan Status', opts.planStatus)}
@@ -1766,16 +1910,14 @@
     function toggleGridFilterDropdown(scopeKey, ev) {
       if (ev) ev.stopPropagation();
       openGridFilterKey = (openGridFilterKey === scopeKey) ? null : scopeKey;
-      const folder = state.activeFolder === 'khiloni' ? 'khiloni' : 'kyle';
-      refreshGridToolbarAndTable(folder);
+      refreshGridToolbarAndTable(getActiveGridFilterFolder());
     }
 
     function closeGridFilterDropdown(ev) {
       if (ev) ev.stopPropagation();
       if (openGridFilterKey !== null) {
         openGridFilterKey = null;
-        const folder = state.activeFolder === 'khiloni' ? 'khiloni' : 'kyle';
-        refreshGridToolbarAndTable(folder);
+        refreshGridToolbarAndTable(getActiveGridFilterFolder());
       }
     }
 
@@ -1822,7 +1964,11 @@
 
     function resetAllGridFilters(folder) {
       openGridFilterKey = null;
-      if (folder === 'khiloni') {
+      if (folder === 'rmpm_detail') {
+        state.gridFilters.rmpm_detail = { type: 'ALL', qcStatus: 'ALL', comment: 'ALL', month: [...DEFAULT_RMPM_MONTHS] };
+      } else if (folder === 'rmpm_summary') {
+        state.gridFilters.rmpm_summary = { type: 'ALL', comment: 'ALL', poStatus: 'ALL', oosState: 'ALL', month: [...DEFAULT_RMPM_MONTHS] };
+      } else if (folder === 'khiloni') {
         state.gridFilters.khiloni = { stockStatus: 'ALL', planStatus: 'ALL', site: ['In-House'], name: 'ALL', partCode: 'ALL', pipCode: 'ALL' };
       } else {
         state.gridFilters.kyle = { method: 'ALL', priority: 'ALL', market: 'ALL', category: 'ALL', month: [...DEFAULT_KYLE_MONTHS], cols: [...DEFAULT_KYLE_HIDDEN_COLS], name: 'ALL', partCode: 'ALL', pipCode: 'ALL', kyleRemarks: 'ALL', currency: 'ALL', customerPo: 'ALL' };
@@ -1842,6 +1988,11 @@
 
       if (state.activeFolder === 'sales_report') {
         renderSalesReportView(search, thead, tbody);
+        return;
+      }
+
+      if (state.activeFolder === 'rm_pm') {
+        renderRmPmView(search, thead, tbody);
         return;
       }
 
@@ -2492,7 +2643,10 @@
     }
 
     function closeDrawer() {
-      document.getElementById('productDrawer').classList.add('translate-x-full');
+      const pd = document.getElementById('productDrawer');
+      const rd = document.getElementById('rmpmDrawer');
+      if (pd) pd.classList.add('translate-x-full');
+      if (rd) rd.classList.add('translate-x-full');
       setTimeout(() => {
         document.getElementById('drawerBackdrop').classList.add('hidden');
       }, 300);
@@ -2798,8 +2952,7 @@
       }
       if (openGridFilterKey && !ev.target.closest('[data-grid-filter-root]')) {
         openGridFilterKey = null;
-        const folder = state.activeFolder === 'khiloni' ? 'khiloni' : 'kyle';
-        refreshGridToolbarAndTable(folder);
+        refreshGridToolbarAndTable(getActiveGridFilterFolder());
       }
     });
 
@@ -4434,8 +4587,780 @@
       showToastNotification(`Synced ${synced} SKU 6-month actual histories from Sales Report into Sales Forecast.`);
     }
 
+    // =========================================================================
+    // RM-PM PLANNING MODULE (RM-PM Detail & RM-PM Summary - Harshada Workbooks)
+    // =========================================================================
+    function asArr(v) {
+      return Array.isArray(v) ? v : (v !== null && v !== undefined ? [v] : []);
+    }
+
+    if (typeof RM_PM_DATA !== 'undefined') {
+      (RM_PM_DATA.monthGroups || []).forEach(mg => { mg.wIdx = asArr(mg.wIdx); });
+      (RM_PM_DATA.detailRows || []).forEach(r => {
+        r.batches = asArr(r.batches);
+        r.skus = asArr(r.skus);
+        r.batchCount = r.batches.length;
+        r.skuCount = r.skus.length;
+      });
+    }
+
+    function setRmPmSubView(subView) {
+      state.rmpmSubView = subView === 'summary' ? 'summary' : 'detail';
+      openGridFilterKey = null;
+      refreshGridToolbarAndTable(getActiveGridFilterFolder());
+    }
+
+    function setRmPmDetailMode(mode) {
+      state.rmpmDetailMode = mode || 'materials';
+      openGridFilterKey = null;
+      refreshGridToolbarAndTable('rmpm_detail');
+    }
+
+    function setRmPmGranularity(gran) {
+      state.rmpmGranularity = gran === 'weekly' ? 'weekly' : 'monthly';
+      refreshGridToolbarAndTable('rmpm_detail');
+    }
+
+    function fmtRmPmNum(n) {
+      const v = Number(n || 0);
+      if (!isFinite(v) || Math.abs(v) < 0.005) return '0';
+      return v.toLocaleString('en-GB', { maximumFractionDigits: Math.abs(v) >= 100 ? 0 : 2 });
+    }
+
+    function fmtRmPmQpb(n) {
+      const v = Number(n || 0);
+      if (!isFinite(v) || v === 0) return '0';
+      return v.toLocaleString('en-GB', { maximumFractionDigits: 6 });
+    }
+
+    function getShortWeekLabel(lbl) {
+      const m = String(lbl || '').match(/^(first|second|third|fourth) week ([A-Za-z]+) (\d{4})$/);
+      if (!m) return lbl;
+      const wMap = { first: 'W1', second: 'W2', third: 'W3', fourth: 'W4' };
+      return `${m[2].slice(0, 3)} '${m[3].slice(2)} ${wMap[m[1]]}`;
+    }
+
+    function renderRmPmTypeBadge(type) {
+      const t = String(type || '').trim();
+      if (t === 'RM') return `<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">RM</span>`;
+      if (t === 'PM') return `<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-teal-50 text-teal-700 border border-teal-200">PM</span>`;
+      return `<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-slate-100 text-slate-600 border border-slate-200">${escFilterAttr(t || '-')}</span>`;
+    }
+
+    function renderRmPmCommentBadge(comment) {
+      const c = String(comment || '').trim();
+      if (!c) return `<span class="text-slate-400">-</span>`;
+      if (c === 'PO to be raised') return `<span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200 whitespace-nowrap">${escFilterAttr(c)}</span>`;
+      if (c === 'Prioritize delivery') return `<span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-violet-50 text-violet-700 border border-violet-200 whitespace-nowrap">${escFilterAttr(c)}</span>`;
+      return `<span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold bg-amber-50 text-amber-800 border border-amber-200 whitespace-nowrap">${escFilterAttr(c)}</span>`;
+    }
+
+    function renderRmPmQcBadge(status) {
+      const s = String(status || '').trim();
+      if (!s || s === 'No Batch Data' || s === 'Unassigned') return `<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-slate-100 text-slate-500 border border-slate-200 whitespace-nowrap">${escFilterAttr(s || 'Unassigned')}</span>`;
+      if (s.includes('Under Testing') || s.includes('Pending') || s.includes('Sampled')) {
+        return `<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-50 text-amber-800 border border-amber-200 whitespace-nowrap">${escFilterAttr(s)}</span>`;
+      }
+      if (s.includes('Full Tested') || s.includes('Tested')) {
+        return `<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap">${escFilterAttr(s)}</span>`;
+      }
+      return `<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-blue-50 text-blue-700 border border-blue-200 whitespace-nowrap">${escFilterAttr(s)}</span>`;
+    }
+
+    function renderRmPmPoStatusBadge(status) {
+      const s = String(status || '').trim();
+      if (!s) return `<span class="text-slate-400 text-[10px]">-</span>`;
+      if (s === 'Delay') return `<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">Delay</span>`;
+      if (s === 'On Time') return `<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">On Time</span>`;
+      if (s === 'Early') return `<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-sky-50 text-sky-700 border border-sky-200">Early</span>`;
+      return `<span class="text-slate-600 text-[10px]">${escFilterAttr(s)}</span>`;
+    }
+
+    function classifyRmPmOosRisk(r) {
+      if (!r.oosDate && !r.oosWeek) return 'No OOS Date';
+      const y = String(r.oosYear || (r.oosDate ? r.oosDate.slice(0, 4) : ''));
+      if (y === '2026') return 'Out of Stock (2026)';
+      if (y === '2027') return 'Out of Stock (2027)';
+      if (y >= '2028') return 'Out of Stock (2028+)';
+      return 'No OOS Date';
+    }
+
+    function getSelectedRmPmMonths(folder) {
+      const rmData = typeof RM_PM_DATA !== 'undefined' ? RM_PM_DATA : { monthGroups: [] };
+      const allGroups = rmData.monthGroups || [];
+      const selSet = getGridFilterSelectedSet(folder, 'month');
+      return selSet === null ? allGroups : allGroups.filter(mg => selSet.has(mg.label));
+    }
+
+    function getFilteredRmPmSummaryRows(search) {
+      const rmData = typeof RM_PM_DATA !== 'undefined' ? RM_PM_DATA : { summaryRows: [] };
+      const selType = getGridFilterSelectedSet('rmpm_summary', 'type');
+      const selCmt = getGridFilterSelectedSet('rmpm_summary', 'comment');
+      const selPo = getGridFilterSelectedSet('rmpm_summary', 'poStatus');
+      const selOos = getGridFilterSelectedSet('rmpm_summary', 'oosState');
+
+      return (rmData.summaryRows || []).filter(r => {
+        if (selType !== null && !selType.has(r.type)) return false;
+        if (selCmt !== null && !selCmt.has(r.comment || '')) return false;
+        const poBucket = r.poStatus ? r.poStatus : 'No Open PO';
+        if (selPo !== null && !selPo.has(poBucket)) return false;
+        if (selOos !== null) {
+          const oosCat = classifyRmPmOosRisk(r);
+          const has6MDeficit = Number(r.need6M || 0) < 0;
+          const matchOos = selOos.has(oosCat) || (has6MDeficit && selOos.has('6M Deficit (< 0)'));
+          if (!matchOos) return false;
+        }
+        if (search) {
+          const hit = (r.ing && r.ing.toLowerCase().includes(search)) ||
+            (r.desc && r.desc.toLowerCase().includes(search)) ||
+            (r.lic && r.lic.toLowerCase().includes(search)) ||
+            (r.pip && r.pip.toLowerCase().includes(search)) ||
+            (r.poNo && r.poNo.toLowerCase().includes(search)) ||
+            (r.poOwner && r.poOwner.toLowerCase().includes(search)) ||
+            (r.reqNo && r.reqNo.toLowerCase().includes(search));
+          if (!hit) return false;
+        }
+        return true;
+      });
+    }
+
+    function getFilteredRmPmDetailRows(search) {
+      const rmData = typeof RM_PM_DATA !== 'undefined' ? RM_PM_DATA : { detailRows: [] };
+      const selType = getGridFilterSelectedSet('rmpm_detail', 'type');
+      const selQc = getGridFilterSelectedSet('rmpm_detail', 'qcStatus');
+      const selCmt = getGridFilterSelectedSet('rmpm_detail', 'comment');
+
+      return (rmData.detailRows || []).filter(r => {
+        if (selType !== null && !selType.has(r.type)) return false;
+        if (selCmt !== null && !selCmt.has(r.comment || '')) return false;
+        if (selQc !== null) {
+          const batches = r.batches || [];
+          if (batches.length === 0) {
+            if (!selQc.has('No Batch Data')) return false;
+          } else {
+            const matchedBatchQc = batches.some(b => selQc.has(b.status ? b.status : 'Unassigned'));
+            if (!matchedBatchQc) return false;
+          }
+        }
+        if (search) {
+          const batchHit = Array.isArray(r.batches) && r.batches.some(b =>
+            (b.lot && b.lot.toLowerCase().includes(search)) ||
+            (b.partNo && b.partNo.toLowerCase().includes(search))
+          );
+          const skuHit = Array.isArray(r.skus) && r.skus.some(s =>
+            (s.lic && s.lic.toLowerCase().includes(search)) ||
+            (s.pip && s.pip.toLowerCase().includes(search))
+          );
+          const hit = (r.ing && r.ing.toLowerCase().includes(search)) ||
+            (r.desc && r.desc.toLowerCase().includes(search)) ||
+            (r.lic && r.lic.toLowerCase().includes(search)) ||
+            (r.pip && r.pip.toLowerCase().includes(search)) ||
+            batchHit || skuHit;
+          if (!hit) return false;
+        }
+        return true;
+      });
+    }
+
+    function renderRmPmView(search, thead, tbody) {
+      const folder = getActiveGridFilterFolder();
+      computeGridFilterOptions(folder);
+      const badgeEl = document.getElementById('rmpmStatsBadge');
+
+      if (state.rmpmSubView === 'summary') {
+        const rows = getFilteredRmPmSummaryRows(search);
+        const selMonths = getSelectedRmPmMonths('rmpm_summary');
+        const poCount = rows.filter(r => !!r.poNo).length;
+        const delayCount = rows.filter(r => r.poStatus === 'Delay').length;
+        const deficit6 = rows.filter(r => Number(r.need6M || 0) < 0).length;
+        if (badgeEl) {
+          badgeEl.innerText = `${rows.length} Lines • ${poCount} Open POs • ${delayCount} Delay • ${deficit6} Need 6M Stock`;
+        }
+
+        const monthThs = selMonths.map(mg => `<th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap bg-slate-100/70">${mg.label} Stock</th>`).join('');
+        thead.innerHTML = `
+          <tr>
+            <th class="py-2.5 px-3 font-semibold whitespace-nowrap">Comment / Action</th>
+            <th class="py-2.5 px-2.5 font-semibold whitespace-nowrap">Type</th>
+            <th class="py-2.5 px-3 font-semibold whitespace-nowrap">Ingredient</th>
+            <th class="py-2.5 px-3 font-semibold whitespace-nowrap min-w-[220px]">Part Description</th>
+            <th class="py-2.5 px-3 font-semibold whitespace-nowrap min-w-[180px]">License</th>
+            <th class="py-2.5 px-3 font-semibold whitespace-nowrap">PIP2</th>
+            <th class="py-2.5 px-2.5 font-semibold text-right whitespace-nowrap">Qty/Btl</th>
+            <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap">Initial Stock</th>
+            <th class="py-2.5 px-3 font-semibold whitespace-nowrap">Out Of Stock Month</th>
+            <th class="py-2.5 px-3 font-semibold whitespace-nowrap">OOS Date</th>
+            <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap">6M Stock Needed</th>
+            <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap">12M Stock Needed</th>
+            <th class="py-2.5 px-3 font-semibold whitespace-nowrap">PO No</th>
+            <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap">PO Qty</th>
+            <th class="py-2.5 px-3 font-semibold whitespace-nowrap">PO Owner</th>
+            <th class="py-2.5 px-3 font-semibold whitespace-nowrap">Delivery Date</th>
+            <th class="py-2.5 px-3 font-semibold whitespace-nowrap">Actual Delivery</th>
+            <th class="py-2.5 px-3 font-semibold whitespace-nowrap">PO Status</th>
+            <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap">PR Qty</th>
+            <th class="py-2.5 px-3 font-semibold whitespace-nowrap">PR Owner</th>
+            <th class="py-2.5 px-3 font-semibold whitespace-nowrap">Request No</th>
+            <th class="py-2.5 px-3 font-semibold whitespace-nowrap min-w-[160px]">PO Notes</th>
+            ${monthThs}
+            <th class="py-2.5 px-3 font-semibold text-center whitespace-nowrap">Detail</th>
+          </tr>
+        `;
+
+        if (rows.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="24" class="py-12 text-center text-slate-400 text-xs">No RM-PM Summary rows match the selected filters.</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = rows.map(r => {
+          const isOosSoon = r.oosYear === '2026' || r.oosYear === '2027';
+          const n6Cls = r.need6M < 0 ? 'text-rose-600 font-semibold' : (r.need6M > 0 ? 'text-emerald-700 font-semibold' : 'text-slate-400');
+          const n12Cls = r.need12M < 0 ? 'text-rose-600 font-semibold' : (r.need12M > 0 ? 'text-emerald-700 font-semibold' : 'text-slate-400');
+          const monthCells = selMonths.map(mg => {
+            const lastWi = mg.wIdx[mg.wIdx.length - 1];
+            const val = (r.w && r.w.length > lastWi) ? r.w[lastWi] : 0;
+            const cCls = val <= 0 ? 'text-rose-600 font-semibold bg-rose-50/40' : 'text-slate-700';
+            return `<td class="py-2 px-3 text-right font-mono tabular-nums whitespace-nowrap ${cCls}">${fmtRmPmNum(val)}</td>`;
+          }).join('');
+          const safeIngAttr = escFilterAttr(r.ing);
+          return `
+            <tr class="hover:bg-slate-50/80 transition-colors">
+              <td class="py-2 px-3 whitespace-nowrap">${renderRmPmCommentBadge(r.comment)}</td>
+              <td class="py-2 px-2.5 whitespace-nowrap">${renderRmPmTypeBadge(r.type)}</td>
+              <td class="py-2 px-3 font-mono font-semibold text-slate-900 whitespace-nowrap">
+                <button type="button" onclick="openRmPmDrawer('${safeIngAttr}')" class="hover:text-blue-600 hover:underline text-left">${escFilterAttr(r.ing)}</button>
+              </td>
+              <td class="py-2 px-3 text-slate-700 max-w-[260px] truncate" title="${escFilterAttr(r.desc)}">${escFilterAttr(r.desc)}</td>
+              <td class="py-2 px-3 text-slate-600 max-w-[220px] truncate" title="${escFilterAttr(r.lic)}">${escFilterAttr(r.lic)}</td>
+              <td class="py-2 px-3 font-mono text-slate-500 whitespace-nowrap">${escFilterAttr(r.pip)}</td>
+              <td class="py-2 px-2.5 text-right font-mono tabular-nums text-slate-600 whitespace-nowrap">${fmtRmPmQpb(r.qpb)}</td>
+              <td class="py-2 px-3 text-right font-mono tabular-nums font-semibold text-slate-900 whitespace-nowrap">${fmtRmPmNum(r.initStock)}</td>
+              <td class="py-2 px-3 whitespace-nowrap ${isOosSoon ? 'text-rose-700 font-semibold' : 'text-slate-600'}">${escFilterAttr(r.oosWeek || '-')}</td>
+              <td class="py-2 px-3 font-mono whitespace-nowrap ${isOosSoon ? 'text-rose-600 font-semibold' : 'text-slate-500'}">${escFilterAttr(r.oosDate || '-')}</td>
+              <td class="py-2 px-3 text-right font-mono tabular-nums whitespace-nowrap ${n6Cls}">${fmtRmPmNum(r.need6M)}</td>
+              <td class="py-2 px-3 text-right font-mono tabular-nums whitespace-nowrap ${n12Cls}">${fmtRmPmNum(r.need12M)}</td>
+              <td class="py-2 px-3 font-mono font-medium text-slate-800 whitespace-nowrap">${escFilterAttr(r.poNo || '-')}</td>
+              <td class="py-2 px-3 text-right font-mono tabular-nums text-slate-800 whitespace-nowrap">${r.poQty ? fmtRmPmNum(r.poQty) : '-'}</td>
+              <td class="py-2 px-3 text-slate-600 whitespace-nowrap">${escFilterAttr(r.poOwner || '-')}</td>
+              <td class="py-2 px-3 font-mono text-slate-600 whitespace-nowrap">${escFilterAttr(r.delDate || '-')}</td>
+              <td class="py-2 px-3 font-mono text-slate-600 whitespace-nowrap">${escFilterAttr(r.actDelDate || '-')}</td>
+              <td class="py-2 px-3 whitespace-nowrap">${renderRmPmPoStatusBadge(r.poStatus)}</td>
+              <td class="py-2 px-3 text-right font-mono tabular-nums text-slate-800 whitespace-nowrap">${r.prQty ? fmtRmPmNum(r.prQty) : '-'}</td>
+              <td class="py-2 px-3 text-slate-600 whitespace-nowrap">${escFilterAttr(r.prOwner || '-')}</td>
+              <td class="py-2 px-3 font-mono text-slate-600 whitespace-nowrap">${escFilterAttr(r.reqNo || '-')}</td>
+              <td class="py-2 px-3 text-slate-500 max-w-[200px] truncate" title="${escFilterAttr(r.poNotes)}">${escFilterAttr(r.poNotes || '-')}</td>
+              ${monthCells}
+              <td class="py-2 px-3 text-center whitespace-nowrap">
+                <button type="button" onclick="openRmPmDrawer('${safeIngAttr}')" class="text-blue-600 hover:text-blue-800 font-semibold text-[11px]">Inspect</button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+        return;
+      }
+
+      // RM-PM DETAIL VIEW (based on finaly_done workbook)
+      const matRows = getFilteredRmPmDetailRows(search);
+      const rmData = typeof RM_PM_DATA !== 'undefined' ? RM_PM_DATA : { weekLabels: [], monthGroups: [] };
+
+      if (state.rmpmDetailMode === 'batches') {
+        const selQc = getGridFilterSelectedSet('rmpm_detail', 'qcStatus');
+        const flatBatches = [];
+        matRows.forEach(r => {
+          (r.batches || []).forEach(b => {
+            const st = b.status ? b.status : 'Unassigned';
+            if (selQc !== null && !selQc.has(st)) return;
+            if (search) {
+              const rowMatch = (r.ing && r.ing.toLowerCase().includes(search)) ||
+                (r.desc && r.desc.toLowerCase().includes(search)) ||
+                (b.lot && b.lot.toLowerCase().includes(search)) ||
+                (b.partNo && b.partNo.toLowerCase().includes(search));
+              if (!rowMatch) return;
+            }
+            flatBatches.push({ mat: r, batch: b });
+          });
+        });
+        if (badgeEl) {
+          const tested = flatBatches.filter(x => x.batch.status === 'Full Tested').length;
+          const testing = flatBatches.filter(x => x.batch.status === 'Under Testing').length;
+          badgeEl.innerText = `${flatBatches.length} Lots • ${tested} Full Tested • ${testing} Under Testing`;
+        }
+        thead.innerHTML = `
+          <tr>
+            <th class="py-2.5 px-2.5 font-semibold whitespace-nowrap">Type</th>
+            <th class="py-2.5 px-3 font-semibold whitespace-nowrap">Ingredient</th>
+            <th class="py-2.5 px-3 font-semibold whitespace-nowrap min-w-[220px]">Part Description</th>
+            <th class="py-2.5 px-3 font-semibold whitespace-nowrap">Part No</th>
+            <th class="py-2.5 px-3 font-semibold whitespace-nowrap">Lot / Batch No</th>
+            <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap">Qty On Hand</th>
+            <th class="py-2.5 px-3 font-semibold whitespace-nowrap">QC Status</th>
+            <th class="py-2.5 px-3 font-semibold whitespace-nowrap">Re-Test Date</th>
+            <th class="py-2.5 px-3 font-semibold whitespace-nowrap">Expiration Date</th>
+            <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap">Unit Price</th>
+            <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap">Total Ing Stock</th>
+            <th class="py-2.5 px-3 font-semibold whitespace-nowrap">Out Of Stock Month</th>
+            <th class="py-2.5 px-3 font-semibold text-center whitespace-nowrap">Detail</th>
+          </tr>
+        `;
+        if (flatBatches.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="13" class="py-12 text-center text-slate-400 text-xs">No batch/lot records match the selected filters.</td></tr>`;
+          return;
+        }
+        tbody.innerHTML = flatBatches.map(({ mat, batch }) => {
+          const safeIngAttr = escFilterAttr(mat.ing);
+          return `
+            <tr class="hover:bg-slate-50/80 transition-colors">
+              <td class="py-2 px-2.5 whitespace-nowrap">${renderRmPmTypeBadge(mat.type)}</td>
+              <td class="py-2 px-3 font-mono font-semibold text-slate-900 whitespace-nowrap">
+                <button type="button" onclick="openRmPmDrawer('${safeIngAttr}')" class="hover:text-blue-600 hover:underline text-left">${escFilterAttr(mat.ing)}</button>
+              </td>
+              <td class="py-2 px-3 text-slate-700 max-w-[260px] truncate" title="${escFilterAttr(mat.desc)}">${escFilterAttr(mat.desc)}</td>
+              <td class="py-2 px-3 font-mono text-slate-600 whitespace-nowrap">${escFilterAttr(batch.partNo || mat.ing)}</td>
+              <td class="py-2 px-3 font-mono font-bold text-slate-900 whitespace-nowrap">${escFilterAttr(batch.lot)}</td>
+              <td class="py-2 px-3 text-right font-mono tabular-nums font-semibold text-slate-900 whitespace-nowrap">${fmtRmPmNum(batch.qty)}</td>
+              <td class="py-2 px-3 whitespace-nowrap">${renderRmPmQcBadge(batch.status)}</td>
+              <td class="py-2 px-3 font-mono text-slate-600 whitespace-nowrap">${escFilterAttr(batch.retest || '-')}</td>
+              <td class="py-2 px-3 font-mono text-slate-700 font-medium whitespace-nowrap">${escFilterAttr(batch.exp || '-')}</td>
+              <td class="py-2 px-3 text-right font-mono tabular-nums text-slate-700 whitespace-nowrap">${batch.unitPrice ? fmtGBP(batch.unitPrice, 2) : '-'}</td>
+              <td class="py-2 px-3 text-right font-mono tabular-nums text-slate-500 whitespace-nowrap">${fmtRmPmNum(mat.initStock)}</td>
+              <td class="py-2 px-3 text-slate-600 whitespace-nowrap">${escFilterAttr(mat.oosWeek || '-')}</td>
+              <td class="py-2 px-3 text-center whitespace-nowrap">
+                <button type="button" onclick="openRmPmDrawer('${safeIngAttr}')" class="text-blue-600 hover:text-blue-800 font-semibold text-[11px]">Inspect</button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+        return;
+      }
+
+      if (state.rmpmDetailMode === 'demands') {
+        const selMonths = getSelectedRmPmMonths('rmpm_detail');
+        const monthIndexByLabel = {};
+        (rmData.monthGroups || []).forEach((mg, idx) => { monthIndexByLabel[mg.label] = idx; });
+        const flatSkus = [];
+        matRows.forEach(r => {
+          (r.skus || []).forEach(s => {
+            if (search) {
+              const hit = (r.ing && r.ing.toLowerCase().includes(search)) ||
+                (r.desc && r.desc.toLowerCase().includes(search)) ||
+                (s.lic && s.lic.toLowerCase().includes(search)) ||
+                (s.pip && s.pip.toLowerCase().includes(search));
+              if (!hit) return;
+            }
+            flatSkus.push({ mat: r, sku: s });
+          });
+        });
+        if (badgeEl) {
+          badgeEl.innerText = `${flatSkus.length} SKU BOM Demand Links`;
+        }
+        const monthThs = selMonths.map(mg => `<th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap bg-slate-100/70">${mg.label} Dem</th>`).join('');
+        thead.innerHTML = `
+          <tr>
+            <th class="py-2.5 px-2.5 font-semibold whitespace-nowrap">Type</th>
+            <th class="py-2.5 px-3 font-semibold whitespace-nowrap">Ingredient</th>
+            <th class="py-2.5 px-3 font-semibold whitespace-nowrap min-w-[200px]">Part Description</th>
+            <th class="py-2.5 px-3 font-semibold whitespace-nowrap min-w-[200px]">Finished Product License</th>
+            <th class="py-2.5 px-3 font-semibold whitespace-nowrap">PIP2</th>
+            <th class="py-2.5 px-2.5 font-semibold text-right whitespace-nowrap">Qty / Bottle</th>
+            <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap">Initial Stock</th>
+            <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap">12M BOM Demand</th>
+            <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap">16M BOM Demand</th>
+            ${monthThs}
+            <th class="py-2.5 px-3 font-semibold text-center whitespace-nowrap">Detail</th>
+          </tr>
+        `;
+        if (flatSkus.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="12" class="py-12 text-center text-slate-400 text-xs">No SKU BOM demand links match the selected filters.</td></tr>`;
+          return;
+        }
+        tbody.innerHTML = flatSkus.map(({ mat, sku }) => {
+          const safeIngAttr = escFilterAttr(mat.ing);
+          const mCells = selMonths.map(mg => {
+            const mi = monthIndexByLabel[mg.label];
+            const val = (sku.m && mi !== undefined) ? sku.m[mi] : 0;
+            return `<td class="py-2 px-3 text-right font-mono tabular-nums whitespace-nowrap ${val > 0 ? 'text-slate-900 font-medium' : 'text-slate-400'}">${fmtRmPmNum(val)}</td>`;
+          }).join('');
+          return `
+            <tr class="hover:bg-slate-50/80 transition-colors">
+              <td class="py-2 px-2.5 whitespace-nowrap">${renderRmPmTypeBadge(mat.type)}</td>
+              <td class="py-2 px-3 font-mono font-semibold text-slate-900 whitespace-nowrap">
+                <button type="button" onclick="openRmPmDrawer('${safeIngAttr}')" class="hover:text-blue-600 hover:underline text-left">${escFilterAttr(mat.ing)}</button>
+              </td>
+              <td class="py-2 px-3 text-slate-700 max-w-[230px] truncate" title="${escFilterAttr(mat.desc)}">${escFilterAttr(mat.desc)}</td>
+              <td class="py-2 px-3 text-slate-900 font-medium max-w-[240px] truncate" title="${escFilterAttr(sku.lic)}">${escFilterAttr(sku.lic)}</td>
+              <td class="py-2 px-3 font-mono text-slate-500 whitespace-nowrap">${escFilterAttr(sku.pip)}</td>
+              <td class="py-2 px-2.5 text-right font-mono tabular-nums text-slate-600 whitespace-nowrap">${fmtRmPmQpb(sku.qpb)}</td>
+              <td class="py-2 px-3 text-right font-mono tabular-nums text-slate-700 whitespace-nowrap">${fmtRmPmNum(mat.initStock)}</td>
+              <td class="py-2 px-3 text-right font-mono tabular-nums font-semibold text-slate-900 whitespace-nowrap">${fmtRmPmNum(sku.dem12M)}</td>
+              <td class="py-2 px-3 text-right font-mono tabular-nums text-slate-700 whitespace-nowrap">${fmtRmPmNum(sku.dem16M)}</td>
+              ${mCells}
+              <td class="py-2 px-3 text-center whitespace-nowrap">
+                <button type="button" onclick="openRmPmDrawer('${safeIngAttr}')" class="text-blue-600 hover:text-blue-800 font-semibold text-[11px]">Inspect</button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+        return;
+      }
+
+      // Default Materials & Stock Overview mode inside RM-PM Detail
+      const selMonths = getSelectedRmPmMonths('rmpm_detail');
+      const isWeekly = state.rmpmGranularity === 'weekly';
+      if (badgeEl) {
+        const rmCnt = matRows.filter(r => r.type === 'RM').length;
+        const pmCnt = matRows.filter(r => r.type === 'PM').length;
+        const batchTotal = matRows.reduce((acc, r) => acc + (r.batchCount || 0), 0);
+        badgeEl.innerText = `${matRows.length} Ingredients (${rmCnt} RM / ${pmCnt} PM) • ${batchTotal} Lots`;
+      }
+
+      const timeCols = [];
+      if (isWeekly) {
+        selMonths.forEach(mg => {
+          mg.wIdx.forEach(wi => {
+            timeCols.push({ type: 'w', wi, label: getShortWeekLabel(rmData.weekLabels[wi]) });
+          });
+        });
+      } else {
+        selMonths.forEach(mg => timeCols.push({ type: 'm', mg, label: mg.label }));
+      }
+      const timeThs = timeCols.map(tc => `<th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap bg-slate-100/70" title="${tc.type === 'm' ? 'Closing Stock (+Receipts / -Demand)' : 'Weekly Closing Stock'}">${tc.label}</th>`).join('');
+
+      thead.innerHTML = `
+        <tr>
+          <th class="py-2.5 px-2.5 font-semibold whitespace-nowrap">Type</th>
+          <th class="py-2.5 px-3 font-semibold whitespace-nowrap">Ingredient</th>
+          <th class="py-2.5 px-3 font-semibold whitespace-nowrap min-w-[220px]">Part Description</th>
+          <th class="py-2.5 px-3 font-semibold whitespace-nowrap min-w-[170px]">Primary License</th>
+          <th class="py-2.5 px-3 font-semibold whitespace-nowrap">PIP2</th>
+          <th class="py-2.5 px-2.5 font-semibold text-right whitespace-nowrap">Qty/Btl</th>
+          <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap">Initial Stock</th>
+          <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap">12M Stock In</th>
+          <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap">12M Demand</th>
+          <th class="py-2.5 px-3 font-semibold text-center whitespace-nowrap">SKUs</th>
+          <th class="py-2.5 px-3 font-semibold text-center whitespace-nowrap">Lots</th>
+          <th class="py-2.5 px-3 font-semibold whitespace-nowrap">Earliest Expiry</th>
+          <th class="py-2.5 px-3 font-semibold whitespace-nowrap">Next Re-Test</th>
+          <th class="py-2.5 px-3 font-semibold whitespace-nowrap">QC Status</th>
+          <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap">Unit Price</th>
+          ${timeThs}
+          <th class="py-2.5 px-3 font-semibold text-center whitespace-nowrap">Action</th>
+        </tr>
+      `;
+
+      if (matRows.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="16" class="py-12 text-center text-slate-400 text-xs">No RM-PM materials match the selected filters.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = matRows.map(r => {
+        const safeIngAttr = escFilterAttr(r.ing);
+        const timeCells = timeCols.map(tc => {
+          if (tc.type === 'w') {
+            const lv = (r.levelW && r.levelW.length > tc.wi) ? r.levelW[tc.wi] : 0;
+            const cCls = lv <= 0 ? 'text-rose-600 font-semibold bg-rose-50/40' : 'text-slate-700';
+            return `<td class="py-2 px-3 text-right font-mono tabular-nums whitespace-nowrap ${cCls}">${fmtRmPmNum(lv)}</td>`;
+          }
+          const idxs = tc.mg.wIdx;
+          const lastWi = idxs[idxs.length - 1];
+          const lv = (r.levelW && r.levelW.length > lastWi) ? r.levelW[lastWi] : 0;
+          let mIn = 0, mDem = 0;
+          idxs.forEach(wi => {
+            mIn += (r.stockInW && r.stockInW[wi]) ? r.stockInW[wi] : 0;
+            mDem += (r.demandW && r.demandW[wi]) ? r.demandW[wi] : 0;
+          });
+          const cCls = lv <= 0 ? 'text-rose-600 font-semibold bg-rose-50/40' : 'text-slate-800 font-medium';
+          const flowLine = (mIn > 0 || mDem > 0)
+            ? `<div class="text-[9px] text-slate-400 font-normal leading-tight">${mIn > 0 ? `+${fmtRmPmNum(mIn)} ` : ''}${mDem > 0 ? `-${fmtRmPmNum(mDem)}` : ''}</div>`
+            : '';
+          return `<td class="py-1.5 px-3 text-right font-mono tabular-nums whitespace-nowrap ${cCls}"><div>${fmtRmPmNum(lv)}</div>${flowLine}</td>`;
+        }).join('');
+
+        return `
+          <tr class="hover:bg-slate-50/80 transition-colors">
+            <td class="py-2 px-2.5 whitespace-nowrap">${renderRmPmTypeBadge(r.type)}</td>
+            <td class="py-2 px-3 font-mono font-semibold text-slate-900 whitespace-nowrap">
+              <button type="button" onclick="openRmPmDrawer('${safeIngAttr}')" class="hover:text-blue-600 hover:underline text-left">${escFilterAttr(r.ing)}</button>
+            </td>
+            <td class="py-2 px-3 text-slate-700 max-w-[260px] truncate" title="${escFilterAttr(r.desc)}">${escFilterAttr(r.desc)}</td>
+            <td class="py-2 px-3 text-slate-600 max-w-[200px] truncate" title="${escFilterAttr(r.lic)}">${escFilterAttr(r.lic)}</td>
+            <td class="py-2 px-3 font-mono text-slate-500 whitespace-nowrap">${escFilterAttr(r.pip)}</td>
+            <td class="py-2 px-2.5 text-right font-mono tabular-nums text-slate-600 whitespace-nowrap">${fmtRmPmQpb(r.qpb)}</td>
+            <td class="py-2 px-3 text-right font-mono tabular-nums font-semibold text-slate-900 whitespace-nowrap">${fmtRmPmNum(r.initStock)}</td>
+            <td class="py-2 px-3 text-right font-mono tabular-nums whitespace-nowrap ${r.stockIn12M > 0 ? 'text-emerald-700 font-semibold' : 'text-slate-400'}">${fmtRmPmNum(r.stockIn12M)}</td>
+            <td class="py-2 px-3 text-right font-mono tabular-nums whitespace-nowrap ${r.demand12M > 0 ? 'text-slate-900 font-semibold' : 'text-slate-400'}">${fmtRmPmNum(r.demand12M)}</td>
+            <td class="py-2 px-3 text-center whitespace-nowrap">
+              <span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 font-mono text-[10px] font-semibold">${r.skuCount || 0}</span>
+            </td>
+            <td class="py-2 px-3 text-center whitespace-nowrap">
+              <span class="px-1.5 py-0.5 rounded ${r.batchCount > 0 ? 'bg-blue-50 text-blue-700 border border-blue-200' : 'bg-slate-100 text-slate-400'} font-mono text-[10px] font-semibold">${r.batchCount || 0}</span>
+            </td>
+            <td class="py-2 px-3 font-mono text-slate-700 whitespace-nowrap">${escFilterAttr(r.earliestExp || '-')}</td>
+            <td class="py-2 px-3 font-mono text-slate-600 whitespace-nowrap">${escFilterAttr(r.nextRetest || '-')}</td>
+            <td class="py-2 px-3 max-w-[160px] truncate" title="${escFilterAttr(r.qcSummary)}">${renderRmPmQcBadge(r.qcSummary)}</td>
+            <td class="py-2 px-3 text-right font-mono tabular-nums text-slate-700 whitespace-nowrap">${r.unitPrice ? fmtGBP(r.unitPrice, 2) : '-'}</td>
+            ${timeCells}
+            <td class="py-2 px-3 text-center whitespace-nowrap">
+              <button type="button" onclick="openRmPmDrawer('${safeIngAttr}')" class="text-blue-600 hover:text-blue-800 font-semibold text-[11px]">Inspect</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function openRmPmDrawer(ing) {
+      const rmData = typeof RM_PM_DATA !== 'undefined' ? RM_PM_DATA : { detailRows: [], summaryRows: [], weekLabels: [] };
+      const detail = (rmData.detailRows || []).find(r => r.ing === ing);
+      const sums = (rmData.summaryRows || []).filter(r => r.ing === ing);
+      const primary = detail || sums[0];
+      if (!primary) return;
+
+      const typeBadge = document.getElementById('rmpmDrawerTypeBadge');
+      if (typeBadge) {
+        typeBadge.innerText = primary.type || 'RM';
+        typeBadge.className = primary.type === 'RM'
+          ? 'px-2 py-0.5 text-[10px] font-bold rounded border bg-indigo-50 text-indigo-700 border-indigo-200'
+          : 'px-2 py-0.5 text-[10px] font-bold rounded border bg-teal-50 text-teal-700 border-teal-200';
+      }
+      document.getElementById('rmpmDrawerIng').innerText = primary.ing || '';
+      document.getElementById('rmpmDrawerDesc').innerText = primary.desc || '';
+      const cmtBadge = document.getElementById('rmpmDrawerCommentBadge');
+      const cmtText = (sums[0] && sums[0].comment) || (detail && detail.comment) || 'Active';
+      if (cmtBadge) {
+        cmtBadge.innerText = cmtText;
+        cmtBadge.className = cmtText === 'PO to be raised'
+          ? 'px-2 py-0.5 text-[10px] font-bold rounded border bg-rose-50 text-rose-700 border-rose-200'
+          : 'px-2 py-0.5 text-[10px] font-semibold rounded border bg-amber-50 text-amber-800 border-amber-200';
+      }
+
+      const initStock = detail ? detail.initStock : (sums[0] ? sums[0].initStock : 0);
+      const need6M = sums[0] ? sums[0].need6M : 0;
+      const need12M = sums[0] ? sums[0].need12M : 0;
+      const oosWeek = (sums[0] && sums[0].oosWeek) || (detail && detail.oosWeek) || '-';
+
+      const poHtml = sums.length === 0 ? `<div class="text-slate-400 text-[11px]">No procurement summary rows linked.</div>` : `
+        <table class="w-full text-left text-[11px] border border-slate-200 rounded-lg overflow-hidden">
+          <thead class="bg-slate-100 text-slate-600 font-semibold">
+            <tr>
+              <th class="py-1.5 px-2.5">PO No</th>
+              <th class="py-1.5 px-2.5 text-right">PO Qty</th>
+              <th class="py-1.5 px-2.5">Owner</th>
+              <th class="py-1.5 px-2.5">Delivery</th>
+              <th class="py-1.5 px-2.5">Actual</th>
+              <th class="py-1.5 px-2.5">Status</th>
+              <th class="py-1.5 px-2.5 text-right">PR Qty</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100 font-mono">
+            ${sums.map(s => `
+              <tr>
+                <td class="py-1.5 px-2.5 font-semibold text-slate-900">${escFilterAttr(s.poNo || '-')}</td>
+                <td class="py-1.5 px-2.5 text-right">${s.poQty ? fmtRmPmNum(s.poQty) : '-'}</td>
+                <td class="py-1.5 px-2.5 font-sans text-slate-600">${escFilterAttr(s.poOwner || s.prOwner || '-')}</td>
+                <td class="py-1.5 px-2.5 text-slate-600">${escFilterAttr(s.delDate || '-')}</td>
+                <td class="py-1.5 px-2.5 text-slate-600">${escFilterAttr(s.actDelDate || '-')}</td>
+                <td class="py-1.5 px-2.5 font-sans">${renderRmPmPoStatusBadge(s.poStatus)}</td>
+                <td class="py-1.5 px-2.5 text-right">${s.prQty ? fmtRmPmNum(s.prQty) : '-'}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      `;
+
+      const batches = (detail && detail.batches) || [];
+      const batchHtml = batches.length === 0 ? `<div class="text-slate-400 text-[11px]">No individual lot/batch QC rows recorded in <code>stock levels by batches</code>.</div>` : `
+        <table class="w-full text-left text-[11px] border border-slate-200 rounded-lg overflow-hidden">
+          <thead class="bg-slate-100 text-slate-600 font-semibold">
+            <tr>
+              <th class="py-1.5 px-2.5">Lot / Batch No</th>
+              <th class="py-1.5 px-2.5 text-right">Qty On Hand</th>
+              <th class="py-1.5 px-2.5">QC Status</th>
+              <th class="py-1.5 px-2.5">Re-Test</th>
+              <th class="py-1.5 px-2.5">Expiry</th>
+              <th class="py-1.5 px-2.5 text-right">Unit Price</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100 font-mono">
+            ${batches.map(b => `
+              <tr>
+                <td class="py-1.5 px-2.5 font-semibold text-slate-900">${escFilterAttr(b.lot)}</td>
+                <td class="py-1.5 px-2.5 text-right">${fmtRmPmNum(b.qty)}</td>
+                <td class="py-1.5 px-2.5 font-sans">${renderRmPmQcBadge(b.status)}</td>
+                <td class="py-1.5 px-2.5 text-slate-600">${escFilterAttr(b.retest || '-')}</td>
+                <td class="py-1.5 px-2.5 text-slate-700">${escFilterAttr(b.exp || '-')}</td>
+                <td class="py-1.5 px-2.5 text-right">${b.unitPrice ? fmtGBP(b.unitPrice, 2) : '-'}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      `;
+
+      const skus = (detail && detail.skus) || [];
+      const skuHtml = skus.length === 0 ? `<div class="text-slate-400 text-[11px]">No finished product BOM demand links in <code>total demands</code>.</div>` : `
+        <table class="w-full text-left text-[11px] border border-slate-200 rounded-lg overflow-hidden">
+          <thead class="bg-slate-100 text-slate-600 font-semibold">
+            <tr>
+              <th class="py-1.5 px-2.5">Finished License</th>
+              <th class="py-1.5 px-2.5">PIP2</th>
+              <th class="py-1.5 px-2.5 text-right">Qty/Btl</th>
+              <th class="py-1.5 px-2.5 text-right">12M Demand</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            ${skus.map(s => `
+              <tr>
+                <td class="py-1.5 px-2.5 font-medium text-slate-800">${escFilterAttr(s.lic)}</td>
+                <td class="py-1.5 px-2.5 font-mono text-slate-500">${escFilterAttr(s.pip)}</td>
+                <td class="py-1.5 px-2.5 text-right font-mono">${fmtRmPmQpb(s.qpb)}</td>
+                <td class="py-1.5 px-2.5 text-right font-mono font-semibold text-slate-900">${fmtRmPmNum(s.dem12M)}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      `;
+
+      const weekLabels = rmData.weekLabels || [];
+      const trajHtml = (!detail || !detail.levelW) ? '' : `
+        <div>
+          <div class="font-bold text-slate-800 mb-1.5 text-xs">Weekly Stock Waterfall (First 25 Weeks — Sep '26 to Feb '27)</div>
+          <div class="max-h-56 overflow-y-auto border border-slate-200 rounded-lg">
+            <table class="w-full text-right text-[11px] border-collapse">
+              <thead class="bg-slate-100 text-slate-600 font-semibold sticky top-0">
+                <tr>
+                  <th class="py-1.5 px-2.5 text-left">Week</th>
+                  <th class="py-1.5 px-2.5">Stock In</th>
+                  <th class="py-1.5 px-2.5">Sum Demand</th>
+                  <th class="py-1.5 px-2.5">Stock Level</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100 font-mono">
+                ${weekLabels.slice(0, 25).map((wl, wi) => {
+                  const sin = detail.stockInW[wi] || 0;
+                  const sdem = detail.demandW[wi] || 0;
+                  const slv = detail.levelW[wi] || 0;
+                  return `
+                    <tr class="${slv <= 0 ? 'bg-rose-50/40' : ''}">
+                      <td class="py-1 px-2.5 text-left font-sans text-slate-700">${escFilterAttr(wl)}</td>
+                      <td class="py-1 px-2.5 ${sin > 0 ? 'text-emerald-700 font-semibold' : 'text-slate-400'}">${fmtRmPmNum(sin)}</td>
+                      <td class="py-1 px-2.5 ${sdem > 0 ? 'text-amber-700 font-semibold' : 'text-slate-400'}">${fmtRmPmNum(sdem)}</td>
+                      <td class="py-1 px-2.5 font-semibold ${slv <= 0 ? 'text-rose-600' : 'text-slate-900'}">${fmtRmPmNum(slv)}</td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('rmpmDrawerBody').innerHTML = `
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+            <div class="text-[10px] text-slate-500 font-semibold uppercase">Initial Stock</div>
+            <div class="text-sm font-bold font-mono text-slate-900 mt-0.5">${fmtRmPmNum(initStock)}</div>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+            <div class="text-[10px] text-slate-500 font-semibold uppercase">Out Of Stock</div>
+            <div class="text-xs font-bold text-rose-700 mt-1">${escFilterAttr(oosWeek)}</div>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+            <div class="text-[10px] text-slate-500 font-semibold uppercase">6M Stock Needed</div>
+            <div class="text-sm font-bold font-mono mt-0.5 ${need6M < 0 ? 'text-rose-600' : 'text-emerald-700'}">${fmtRmPmNum(need6M)}</div>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+            <div class="text-[10px] text-slate-500 font-semibold uppercase">12M Stock Needed</div>
+            <div class="text-sm font-bold font-mono mt-0.5 ${need12M < 0 ? 'text-rose-600' : 'text-emerald-700'}">${fmtRmPmNum(need12M)}</div>
+          </div>
+        </div>
+        <div>
+          <div class="font-bold text-slate-800 mb-1.5 text-xs">PO &amp; PR Replenishment Status (${sums.length})</div>
+          ${poHtml}
+        </div>
+        <div>
+          <div class="font-bold text-slate-800 mb-1.5 text-xs">Inventory Batches &amp; QC Status (${batches.length})</div>
+          ${batchHtml}
+        </div>
+        <div>
+          <div class="font-bold text-slate-800 mb-1.5 text-xs">Finished Product BOM Demand Links (${skus.length})</div>
+          ${skuHtml}
+        </div>
+        ${trajHtml}
+      `;
+
+      document.getElementById('drawerBackdrop').classList.remove('hidden');
+      document.getElementById('rmpmDrawer').classList.remove('translate-x-full');
+    }
+
+    function exportRmPmCsv() {
+      const search = (document.getElementById('globalSearchInput').value || '').toLowerCase();
+      const qCsv = (s) => `"${String(s == null ? '' : s).replace(/"/g, '""')}"`;
+
+      if (state.rmpmSubView === 'summary') {
+        const rows = getFilteredRmPmSummaryRows(search);
+        const selMonths = getSelectedRmPmMonths('rmpm_summary');
+        let csv = `Comment,Type,Ingredient,Part Description,License,PIP2,Qty Per Bottle,Initial Stock,Out Of Stock Month,OOS Date,6M Stock Needed,12M Stock Needed,PO No,PO Qty,PO Owner,Delivery Date,Actual Delivery Date,PO Status,PR Qty,PR Owner,Request No,PO Notes,${selMonths.map(m => qCsv(m.label + ' Stock')).join(',')}\n`;
+        rows.forEach(r => {
+          const mVals = selMonths.map(mg => {
+            const wi = mg.wIdx[mg.wIdx.length - 1];
+            return (r.w && r.w.length > wi) ? r.w[wi] : 0;
+          });
+          csv += `${[qCsv(r.comment), qCsv(r.type), qCsv(r.ing), qCsv(r.desc), qCsv(r.lic), qCsv(r.pip), r.qpb, r.initStock, qCsv(r.oosWeek), qCsv(r.oosDate), r.need6M, r.need12M, qCsv(r.poNo), r.poQty || '', qCsv(r.poOwner), qCsv(r.delDate), qCsv(r.actDelDate), qCsv(r.poStatus), r.prQty || '', qCsv(r.prOwner), qCsv(r.reqNo), qCsv(r.poNotes), ...mVals].join(',')}\n`;
+        });
+        downloadBlob(csv, 'RM_PM_Summary.csv', 'text/csv');
+        return;
+      }
+
+      const matRows = getFilteredRmPmDetailRows(search);
+      if (state.rmpmDetailMode === 'batches') {
+        const selQc = getGridFilterSelectedSet('rmpm_detail', 'qcStatus');
+        let csv = 'Type,Ingredient,Part Description,Part No,Lot Batch No,Qty On Hand,QC Status,Re-Test Date,Expiration Date,Unit Price,Total Initial Stock,Out Of Stock Month\n';
+        matRows.forEach(r => {
+          (r.batches || []).forEach(b => {
+            const st = b.status ? b.status : 'Unassigned';
+            if (selQc !== null && !selQc.has(st)) return;
+            csv += `${[qCsv(r.type), qCsv(r.ing), qCsv(r.desc), qCsv(b.partNo || r.ing), qCsv(b.lot), b.qty, qCsv(b.status), qCsv(b.retest), qCsv(b.exp), b.unitPrice, r.initStock, qCsv(r.oosWeek)].join(',')}\n`;
+          });
+        });
+        downloadBlob(csv, 'RM_PM_Detail_Batches.csv', 'text/csv');
+        return;
+      }
+
+      if (state.rmpmDetailMode === 'demands') {
+        const selMonths = getSelectedRmPmMonths('rmpm_detail');
+        const rmData = typeof RM_PM_DATA !== 'undefined' ? RM_PM_DATA : { monthGroups: [] };
+        const monthIndexByLabel = {};
+        (rmData.monthGroups || []).forEach((mg, idx) => { monthIndexByLabel[mg.label] = idx; });
+        let csv = `Type,Ingredient,Part Description,Finished License,PIP2,Qty Per Bottle,Initial Stock,12M Demand,16M Demand,${selMonths.map(m => qCsv(m.label + ' Demand')).join(',')}\n`;
+        matRows.forEach(r => {
+          (r.skus || []).forEach(s => {
+            const mVals = selMonths.map(mg => {
+              const mi = monthIndexByLabel[mg.label];
+              return (s.m && mi !== undefined) ? s.m[mi] : 0;
+            });
+            csv += `${[qCsv(r.type), qCsv(r.ing), qCsv(r.desc), qCsv(s.lic), qCsv(s.pip), s.qpb, r.initStock, s.dem12M, s.dem16M, ...mVals].join(',')}\n`;
+          });
+        });
+        downloadBlob(csv, 'RM_PM_Detail_SKU_Demands.csv', 'text/csv');
+        return;
+      }
+
+      const selMonths = getSelectedRmPmMonths('rmpm_detail');
+      let csv = `Type,Ingredient,Part Description,Primary License,PIP2,Qty Per Bottle,Initial Stock,12M Stock In,12M Demand,SKU Count,Batch Count,Earliest Expiry,Next Re-Test,QC Status,Unit Price,${selMonths.map(m => qCsv(m.label + ' Stock Level')).join(',')}\n`;
+      matRows.forEach(r => {
+        const mVals = selMonths.map(mg => {
+          const wi = mg.wIdx[mg.wIdx.length - 1];
+          return (r.levelW && r.levelW.length > wi) ? r.levelW[wi] : 0;
+        });
+        csv += `${[qCsv(r.type), qCsv(r.ing), qCsv(r.desc), qCsv(r.lic), qCsv(r.pip), r.qpb, r.initStock, r.stockIn12M, r.demand12M, r.skuCount, r.batchCount, qCsv(r.earliestExp), qCsv(r.nextRetest), qCsv(r.qcSummary), r.unitPrice, ...mVals].join(',')}\n`;
+      });
+      downloadBlob(csv, 'RM_PM_Detail_Materials.csv', 'text/csv');
+    }
+
     // CSV Exporter
     function handleExportCurrentView() {
+      if (state.activeFolder === 'rm_pm') {
+        exportRmPmCsv();
+        return;
+      }
       if (state.activeFolder === 'sales_report') {
         const schema = getActivePivotSchema();
         const cfg = getActivePivotConfig();
