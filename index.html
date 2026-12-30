@@ -1876,7 +1876,6 @@
           ${!isDetail ? renderGridFilterChip(folder, 'oosState', 'OOS Risk', opts.oosState) : ''}
           ${(isDetail && state.rmpmDetailMode === 'batches') ? '' : renderGridFilterChip(folder, 'month', 'Months', opts.month)}
           ${hasActiveGridFilter(folder) ? `<button onclick="resetAllGridFilters('${folder}')" class="px-2 py-1 text-[10px] font-semibold rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700">Reset Filters</button>` : ''}
-          <div id="rmpmStatsBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-800 border border-amber-200/80"></div>
         `;
       } else if (folder === 'khiloni') {
         container.innerHTML = `
@@ -4769,17 +4768,10 @@
     function renderRmPmView(search, thead, tbody) {
       const folder = getActiveGridFilterFolder();
       computeGridFilterOptions(folder);
-      const badgeEl = document.getElementById('rmpmStatsBadge');
 
       if (state.rmpmSubView === 'summary') {
         const rows = getFilteredRmPmSummaryRows(search);
         const selMonths = getSelectedRmPmMonths('rmpm_summary');
-        const poCount = rows.filter(r => !!r.poNo).length;
-        const delayCount = rows.filter(r => r.poStatus === 'Delay').length;
-        const deficit6 = rows.filter(r => Number(r.need6M || 0) < 0).length;
-        if (badgeEl) {
-          badgeEl.innerText = `${rows.length} Lines • ${poCount} Open POs • ${delayCount} Delay • ${deficit6} Need 6M Stock`;
-        }
 
         const monthThs = selMonths.map(mg => `<th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap bg-slate-100/70">${mg.label} Stock</th>`).join('');
         thead.innerHTML = `
@@ -4884,11 +4876,6 @@
             flatBatches.push({ mat: r, batch: b });
           });
         });
-        if (badgeEl) {
-          const tested = flatBatches.filter(x => x.batch.status === 'Full Tested').length;
-          const testing = flatBatches.filter(x => x.batch.status === 'Under Testing').length;
-          badgeEl.innerText = `${flatBatches.length} Lots • ${tested} Full Tested • ${testing} Under Testing`;
-        }
         thead.innerHTML = `
           <tr>
             <th class="py-2.5 px-2.5 font-semibold whitespace-nowrap">Type</th>
@@ -4954,9 +4941,6 @@
             flatSkus.push({ mat: r, sku: s });
           });
         });
-        if (badgeEl) {
-          badgeEl.innerText = `${flatSkus.length} SKU BOM Demand Links`;
-        }
         const monthThs = selMonths.map(mg => `<th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap bg-slate-100/70">${mg.label} Dem</th>`).join('');
         thead.innerHTML = `
           <tr>
@@ -5010,12 +4994,6 @@
       // Default Materials & Stock Overview mode inside RM-PM Detail
       const selMonths = getSelectedRmPmMonths('rmpm_detail');
       const isWeekly = state.rmpmGranularity === 'weekly';
-      if (badgeEl) {
-        const rmCnt = matRows.filter(r => r.type === 'RM').length;
-        const pmCnt = matRows.filter(r => r.type === 'PM').length;
-        const batchTotal = matRows.reduce((acc, r) => acc + (r.batchCount || 0), 0);
-        badgeEl.innerText = `${matRows.length} Ingredients (${rmCnt} RM / ${pmCnt} PM) • ${batchTotal} Lots`;
-      }
 
       const timeCols = [];
       if (isWeekly) {
