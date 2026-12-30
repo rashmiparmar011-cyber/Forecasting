@@ -254,9 +254,9 @@
       <div
         class="px-6 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 bg-white flex-shrink-0 relative z-40">
 
-        <div class="flex flex-col sm:flex-row sm:items-start gap-2.5 flex-1 min-w-0">
+        <div class="flex flex-col sm:flex-row sm:items-start gap-2 flex-1 min-w-0">
           <!-- Filter Search -->
-          <div class="relative w-full sm:w-72 flex-shrink-0">
+          <div class="relative w-full sm:w-44 flex-shrink-0">
             <input type="text" id="globalSearchInput" oninput="handleSearchFilter()"
               placeholder="Search product, PIP code, or part code..."
               class="w-full pl-8 pr-3 py-1.5 text-xs rounded-lg border border-slate-200 bg-slate-50 focus:outline-none focus:ring-1 focus:ring-slate-900 focus:bg-white transition-all font-medium">
@@ -268,7 +268,7 @@
           </div>
 
           <!-- Secondary Filters Dropdowns (Populated based on Khiloni vs Kyle) -->
-          <div id="dynamicFilters" class="flex flex-wrap items-center gap-2 flex-1 min-w-0">
+          <div id="dynamicFilters" class="flex flex-wrap items-center gap-1 flex-1 min-w-0">
             <!-- Dynamically injected -->
           </div>
         </div>
@@ -1689,7 +1689,7 @@
       return list.map(o => formatGridOptionLabel(folder, fk, o)).join(', ');
     }
 
-    function renderGridFilterChip(folder, fk, label, options) {
+    function renderGridFilterChip(folder, fk, label, options, compact = false, alignRight = false) {
       const selSet = getGridFilterSelectedSet(folder, fk);
       const summary = formatGridFilterSummary(folder, fk, options);
       const scopeKey = `${folder}:bar:${fk}`;
@@ -1697,18 +1697,21 @@
       const searchVal = gridFilterSearchMap[fk] || '';
       const listId = `gridFilterList_bar_${fk}`;
       const popoverItems = options.map(o => ({ val: o, label: formatGridOptionLabel(folder, fk, o) }));
+      const padLbl = compact ? 'px-1.5 py-1 text-[11px]' : 'px-2.5 py-1.5 text-[11px]';
+      const padVal = compact ? 'px-1.5 py-1 text-[11px]' : 'px-2.5 py-1.5 text-xs';
+      const valMaxStyle = compact ? 'max-width: 96px;' : 'max-width: 220px;';
 
       return `
-        <div class="relative inline-block" data-grid-filter-root="${scopeKey}">
+        <div class="relative inline-block flex-shrink-0" data-grid-filter-root="${scopeKey}">
           <button type="button" onclick="toggleGridFilterDropdown('${scopeKey}', event)" class="inline-flex items-center border ${isOpen ? 'border-slate-900 ring-1 ring-slate-900/15' : 'border-slate-200 hover:border-slate-300'} rounded-lg overflow-hidden bg-white shadow-2xs transition-colors">
-            <span class="px-2.5 py-1.5 bg-slate-50 text-slate-500 font-semibold border-r border-slate-200 text-[11px]">${label}</span>
-            <span class="px-2.5 py-1.5 text-xs font-semibold ${selSet !== null && selSet.size === 0 ? (fk === 'cols' ? 'text-slate-500' : 'text-rose-600') : 'text-slate-900'} flex items-center gap-1.5 max-w-[220px]" title="${escFilterAttr(summary)}">
+            <span class="${padLbl} bg-slate-50 text-slate-500 font-semibold border-r border-slate-200 whitespace-nowrap">${label}</span>
+            <span style="${valMaxStyle}" class="${padVal} overflow-hidden font-semibold ${selSet !== null && selSet.size === 0 ? (fk === 'cols' ? 'text-slate-500' : 'text-rose-600') : 'text-slate-900'} flex items-center gap-1" title="${escFilterAttr(summary)}">
               <span class="truncate">${summary}</span>
               <svg class="w-3 h-3 text-slate-400 flex-shrink-0 transition-transform ${isOpen ? 'rotate-180' : ''}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
             </span>
           </button>
           ${isOpen ? buildGenericFilterPopoverHtml({
-            listId, searchVal, searchPlaceholder: `Search ${label}...`, items: popoverItems, selSet, alignRight: false,
+            listId, searchVal, searchPlaceholder: `Search ${label}...`, items: popoverItems, selSet, alignRight,
             onInputFn: `filterGridDropdownList('${listId}', '${fk}', this.value)`,
             onSelectAllFn: `selectAllGridFilter('${folder}', '${fk}', event)`,
             onClearFn: `clearGridFilter('${folder}', '${fk}', event)`,
@@ -1844,38 +1847,38 @@
       if (folder === 'rmpm_detail' || folder === 'rmpm_summary') {
         const isDetail = state.rmpmSubView !== 'summary';
         const detailBtnCls = isDetail
-          ? "px-3 py-1 text-xs font-bold rounded-md bg-indigo-600 text-white shadow-xs transition-all"
-          : "px-3 py-1 text-xs font-semibold rounded-md bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition-all";
+          ? "px-2 py-1 text-[11px] font-bold rounded-md bg-indigo-600 text-white shadow-xs transition-all whitespace-nowrap"
+          : "px-2 py-1 text-[11px] font-semibold rounded-md bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition-all whitespace-nowrap";
         const summaryBtnCls = !isDetail
-          ? "px-3 py-1 text-xs font-bold rounded-md bg-amber-600 text-white shadow-xs transition-all"
-          : "px-3 py-1 text-xs font-semibold rounded-md bg-amber-50 text-amber-800 hover:bg-amber-100 transition-all";
+          ? "px-2 py-1 text-[11px] font-bold rounded-md bg-amber-600 text-white shadow-xs transition-all whitespace-nowrap"
+          : "px-2 py-1 text-[11px] font-semibold rounded-md bg-amber-50 text-amber-800 hover:bg-amber-100 transition-all whitespace-nowrap";
         const modeBar = isDetail ? `
-          <div class="inline-flex items-center p-0.5 rounded-lg bg-amber-50/70 border border-amber-200/80">
-            <button onclick="setRmPmDetailMode('materials')" class="px-2 py-1 text-[11px] rounded-md ${state.rmpmDetailMode === 'materials' ? 'bg-white text-amber-950 font-semibold shadow-2xs' : 'text-amber-800 hover:text-amber-950 font-medium'}">Materials &amp; Stock</button>
-            <button onclick="setRmPmDetailMode('batches')" class="px-2 py-1 text-[11px] rounded-md ${state.rmpmDetailMode === 'batches' ? 'bg-white text-amber-950 font-semibold shadow-2xs' : 'text-amber-800 hover:text-amber-950 font-medium'}">Batches / Lots</button>
-            <button onclick="setRmPmDetailMode('demands')" class="px-2 py-1 text-[11px] rounded-md ${state.rmpmDetailMode === 'demands' ? 'bg-white text-amber-950 font-semibold shadow-2xs' : 'text-amber-800 hover:text-amber-950 font-medium'}">SKU Demand Links</button>
+          <div class="inline-flex items-center p-0.5 rounded-lg bg-amber-50/70 border border-amber-200/80 flex-shrink-0">
+            <button onclick="setRmPmDetailMode('materials')" class="px-1.5 py-1 text-[11px] rounded-md whitespace-nowrap ${state.rmpmDetailMode === 'materials' ? 'bg-white text-amber-950 font-semibold shadow-2xs' : 'text-amber-800 hover:text-amber-950 font-medium'}">Materials</button>
+            <button onclick="setRmPmDetailMode('batches')" class="px-1.5 py-1 text-[11px] rounded-md whitespace-nowrap ${state.rmpmDetailMode === 'batches' ? 'bg-white text-amber-950 font-semibold shadow-2xs' : 'text-amber-800 hover:text-amber-950 font-medium'}">Batches</button>
+            <button onclick="setRmPmDetailMode('demands')" class="px-1.5 py-1 text-[11px] rounded-md whitespace-nowrap ${state.rmpmDetailMode === 'demands' ? 'bg-white text-amber-950 font-semibold shadow-2xs' : 'text-amber-800 hover:text-amber-950 font-medium'}">SKUs</button>
           </div>
           ${state.rmpmDetailMode === 'materials' ? `
-            <div class="inline-flex items-center p-0.5 rounded-lg bg-slate-100 border border-slate-200" title="Switch stock horizon granularity">
-              <button onclick="setRmPmGranularity('monthly')" class="px-2 py-1 text-[11px] rounded-md ${state.rmpmGranularity !== 'weekly' ? 'bg-white text-slate-900 font-semibold shadow-2xs' : 'text-slate-500 hover:text-slate-900 font-medium'}">Monthly</button>
-              <button onclick="setRmPmGranularity('weekly')" class="px-2 py-1 text-[11px] rounded-md ${state.rmpmGranularity === 'weekly' ? 'bg-white text-slate-900 font-semibold shadow-2xs' : 'text-slate-500 hover:text-slate-900 font-medium'}">Weekly</button>
+            <div class="inline-flex items-center p-0.5 rounded-lg bg-slate-100 border border-slate-200 flex-shrink-0" title="Switch stock horizon granularity">
+              <button onclick="setRmPmGranularity('monthly')" class="px-1.5 py-1 text-[11px] rounded-md whitespace-nowrap ${state.rmpmGranularity !== 'weekly' ? 'bg-white text-slate-900 font-semibold shadow-2xs' : 'text-slate-500 hover:text-slate-900 font-medium'}">Mon</button>
+              <button onclick="setRmPmGranularity('weekly')" class="px-1.5 py-1 text-[11px] rounded-md whitespace-nowrap ${state.rmpmGranularity === 'weekly' ? 'bg-white text-slate-900 font-semibold shadow-2xs' : 'text-slate-500 hover:text-slate-900 font-medium'}">Wk</button>
             </div>
           ` : ''}
         ` : '';
 
         container.innerHTML = `
-          <div class="inline-flex items-center gap-1 p-1 rounded-lg bg-slate-100 border border-slate-200">
+          <div class="inline-flex items-center gap-1 p-0.5 rounded-lg bg-slate-100 border border-slate-200 flex-shrink-0">
             <button onclick="setRmPmSubView('detail')" class="${detailBtnCls}">RM-PM Detail</button>
             <button onclick="setRmPmSubView('summary')" class="${summaryBtnCls}">RM-PM Summary</button>
           </div>
           ${modeBar}
-          ${renderGridFilterChip(folder, 'type', 'RM/PM', opts.type)}
-          ${isDetail ? renderGridFilterChip(folder, 'qcStatus', 'QC Status', opts.qcStatus) : ''}
-          ${renderGridFilterChip(folder, 'comment', 'Action', opts.comment)}
-          ${!isDetail ? renderGridFilterChip(folder, 'poStatus', 'PO Status', opts.poStatus) : ''}
-          ${!isDetail ? renderGridFilterChip(folder, 'oosState', 'OOS Risk', opts.oosState) : ''}
-          ${(isDetail && state.rmpmDetailMode === 'batches') ? '' : renderGridFilterChip(folder, 'month', 'Months', opts.month)}
-          ${hasActiveGridFilter(folder) ? `<button onclick="resetAllGridFilters('${folder}')" class="px-2 py-1 text-[10px] font-semibold rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700">Reset Filters</button>` : ''}
+          ${renderGridFilterChip(folder, 'type', 'RM/PM', opts.type, true)}
+          ${isDetail ? renderGridFilterChip(folder, 'qcStatus', 'QC Status', opts.qcStatus, true) : ''}
+          ${renderGridFilterChip(folder, 'comment', 'Action', opts.comment, true)}
+          ${!isDetail ? renderGridFilterChip(folder, 'poStatus', 'PO Status', opts.poStatus, true) : ''}
+          ${!isDetail ? renderGridFilterChip(folder, 'oosState', 'OOS Risk', opts.oosState, true) : ''}
+          ${(isDetail && state.rmpmDetailMode === 'batches') ? '' : renderGridFilterChip(folder, 'month', 'Months', opts.month, true, true)}
+          ${hasActiveGridFilter(folder) ? `<button onclick="resetAllGridFilters('${folder}')" class="px-2 py-1 text-[10px] font-semibold rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 whitespace-nowrap">Reset Filters</button>` : ''}
         `;
       } else if (folder === 'khiloni') {
         container.innerHTML = `
