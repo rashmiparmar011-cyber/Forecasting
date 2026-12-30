@@ -1842,9 +1842,13 @@
       if (!container) return;
       const opts = computeGridFilterOptions(folder);
       if (folder === 'rmpm_detail' || folder === 'rmpm_summary') {
-        const subBtnActive = "px-2.5 py-1 text-xs font-semibold rounded-md bg-white text-slate-900 shadow-2xs";
-        const subBtnInactive = "px-2.5 py-1 text-xs font-medium rounded-md text-slate-500 hover:text-slate-900";
         const isDetail = state.rmpmSubView !== 'summary';
+        const detailBtnCls = isDetail
+          ? "px-3 py-1 text-xs font-bold rounded-md bg-indigo-600 text-white shadow-xs transition-all"
+          : "px-3 py-1 text-xs font-semibold rounded-md bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition-all";
+        const summaryBtnCls = !isDetail
+          ? "px-3 py-1 text-xs font-bold rounded-md bg-amber-600 text-white shadow-xs transition-all"
+          : "px-3 py-1 text-xs font-semibold rounded-md bg-amber-50 text-amber-800 hover:bg-amber-100 transition-all";
         const modeBar = isDetail ? `
           <div class="inline-flex items-center p-0.5 rounded-lg bg-amber-50/70 border border-amber-200/80">
             <button onclick="setRmPmDetailMode('materials')" class="px-2 py-1 text-[11px] rounded-md ${state.rmpmDetailMode === 'materials' ? 'bg-white text-amber-950 font-semibold shadow-2xs' : 'text-amber-800 hover:text-amber-950 font-medium'}">Materials &amp; Stock</button>
@@ -1860,9 +1864,9 @@
         ` : '';
 
         container.innerHTML = `
-          <div class="inline-flex items-center p-0.5 rounded-lg bg-slate-100 border border-slate-200">
-            <button onclick="setRmPmSubView('detail')" class="${isDetail ? subBtnActive : subBtnInactive}">RM-PM Detail</button>
-            <button onclick="setRmPmSubView('summary')" class="${!isDetail ? subBtnActive : subBtnInactive}">RM-PM Summary</button>
+          <div class="inline-flex items-center gap-1 p-1 rounded-lg bg-slate-100 border border-slate-200">
+            <button onclick="setRmPmSubView('detail')" class="${detailBtnCls}">RM-PM Detail</button>
+            <button onclick="setRmPmSubView('summary')" class="${summaryBtnCls}">RM-PM Summary</button>
           </div>
           ${modeBar}
           ${renderGridFilterChip(folder, 'type', 'RM/PM', opts.type)}
